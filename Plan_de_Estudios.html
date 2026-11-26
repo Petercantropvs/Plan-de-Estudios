@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Plan Astronomía UNLP - Pedro Villegas</title>
+    <title>Plan Astronomía UNLP</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -50,6 +50,7 @@
         const IconCheck = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>;
         const IconLink = () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>;
         const IconDownload = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
+        const IconFileSpreadsheet = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M10 9h2"/></svg>;
         const IconAlert = () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>;
         const IconBookOpen = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
         const IconHourglass = () => <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 2h14"/><path d="M5 22h14"/><path d="M15 2v5l-3 3-3-3V2"/><path d="M9 22v-5l3-3 3 3v5"/></svg>;
@@ -83,15 +84,15 @@
 
         const App = () => {
             const [subjects, setSubjects] = useState(() => {
-                const saved = localStorage.getItem('astronomia_v20_data');
+                const saved = localStorage.getItem('astronomia_v23_data');
                 return saved ? JSON.parse(saved) : INITIAL_SUBJECTS;
             });
             const [optativas, setOptativas] = useState(() => {
-                const saved = localStorage.getItem('astronomia_v20_opts');
+                const saved = localStorage.getItem('astronomia_v23_opts');
                 return saved ? JSON.parse(saved) : [];
             });
             const [userName, setUserName] = useState(() => {
-                return localStorage.getItem('astronomia_user_name_v20') || '[nombre]';
+                return localStorage.getItem('astronomia_user_name_v23') || '[nombre]';
             });
 
             const [showModal, setShowModal] = useState(false);
@@ -100,18 +101,23 @@
             const [newSubj, setNewSubj] = useState({ cod: '', materia: '', correlativas: [], pts: '0.5', link: '' });
 
             useEffect(() => {
-                localStorage.setItem('astronomia_v20_data', JSON.stringify(subjects));
-                localStorage.setItem('astronomia_v20_opts', JSON.stringify(optativas));
-                localStorage.setItem('astronomia_user_name_v20', userName);
+                localStorage.setItem('astronomia_v23_data', JSON.stringify(subjects));
+                localStorage.setItem('astronomia_v23_opts', JSON.stringify(optativas));
+                localStorage.setItem('astronomia_user_name_v23', userName);
             }, [subjects, optativas, userName]);
 
             const allSubjects = useMemo(() => {
                 const base = [...subjects];
-                const lastTwo = base.splice(-2);
-                return [...base, ...optativas, ...lastTwo];
+                const thesisAndSeminar = base.splice(-2);
+                return [...base, ...optativas, ...thesisAndSeminar];
             }, [subjects, optativas]);
 
             const totalPts = useMemo(() => optativas.reduce((acc, curr) => acc + parseFloat(curr.pts), 0), [optativas]);
+
+            const pointsExcludingCurrent = useMemo(() => {
+                if (!editingItem || !editingItem.isOptativa) return totalPts;
+                return totalPts - parseFloat(editingItem.pts);
+            }, [totalPts, editingItem]);
 
             const stats = useMemo(() => {
                 const rendidas = allSubjects.filter(s => s.nota && !isNaN(parseFloat(s.nota)));
@@ -177,7 +183,6 @@
             const saveItemChanges = () => {
                 if (!newSubj.cod || !newSubj.materia) return;
                 
-                // Validación de Código Único
                 const codeExists = allSubjects.some(s => 
                     s.cod === newSubj.cod && (!editingItem || editingItem.cod !== newSubj.cod)
                 );
@@ -242,23 +247,17 @@
 
             const checkStatus = (subject) => {
                 if (subject.nota) return 'rendida';
-                
                 const isExpiring = subject.cursada && checkUrgency(subject.fecha);
                 if (isExpiring) return 'urgente';
-
                 if (subject.cursada) return 'listaParaRendir';
                 if (subject.enCurso) return 'enCurso';
-
                 if (subject.cod === '753' && subject.materia === 'Tesis de Licenciatura') return 'bloqueada'; 
                 if (subject.cod === '751' && subject.materia === 'Seminario') return 'bloqueada';
-
                 const correlativasCursada = (subject.correlativas || []).every(corrId => {
                     const found = allSubjects.find(s => s.cod === corrId);
                     return found && (found.cursada || found.nota);
                 });
-
                 if (correlativasCursada || (subject.correlativas || []).length === 0) return 'habilitadaCursada';
-
                 return 'bloqueada';
             };
 
@@ -266,7 +265,6 @@
                 const isUrgent = status === 'urgente';
                 if (s.enCurso) return 'bg-blue-100 border-blue-400 shadow-sm bar-blue';
                 if (s.preparandoFinal) return isUrgent ? 'bg-orange-200 border-orange-300 bar-orange' : 'bg-blue-300 border-blue-400 shadow-sm bar-blue';
-
                 switch(status) {
                     case 'rendida': return 'bg-emerald-200 border-emerald-300';
                     case 'urgente': return 'bg-orange-200 border-orange-300';
@@ -280,6 +278,41 @@
                 if (!url) return '';
                 if (url.startsWith('http://') || url.startsWith('https://')) return url;
                 return `https://${url}`;
+            };
+
+            const exportCSV = () => {
+                const headers = ["Codigo", "Materia", "Estado", "Correlativas", "Fecha_Vencimiento", "Nota", "Puntos_Optativa", "Enlace"];
+                const rows = allSubjects.map(s => {
+                    const status = checkStatus(s);
+                    let statusLabel = "Pendiente";
+                    if (s.nota) statusLabel = "Rendida";
+                    else if (s.preparandoFinal) statusLabel = "Preparando Final";
+                    else if (s.cursada) statusLabel = "Lista para rendir";
+                    else if (s.enCurso) statusLabel = "En curso";
+                    else if (status === 'habilitadaCursada') statusLabel = "Habilitada";
+
+                    return [
+                        s.cod,
+                        `"${s.materia.replace(/"/g, '""')}"`,
+                        statusLabel,
+                        `"${(s.correlativas || []).join(', ')}"`,
+                        s.fecha || "-",
+                        s.nota || "-",
+                        s.isOptativa ? (s.pts || "0.5") : "0",
+                        s.link || ""
+                    ].join(",");
+                });
+
+                const csvContent = [headers.join(","), ...rows].join("\n");
+                const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", `Plan_Astronomía_${userName.replace(/\[|\]/g, '')}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
             };
 
             const toggleCorrelativa = (id) => {
@@ -304,9 +337,187 @@
                 return 'text-slate-500 bg-slate-100 border-slate-200';
             };
 
+            // Lógica de Renderizado con Divisores de Año
+            const renderTableContent = () => {
+                const rows = [];
+                let year5Shown = false;
+                let optRunningSum = 0;
+
+                const YearDivider = ({ num }) => (
+                    <tr key={`divider-${num}`} className="bg-slate-800 text-white font-bold">
+                        <td colSpan="8" className="p-2 text-xs uppercase tracking-widest text-center">
+                            {num === 1 ? 'primer' : num === 2 ? 'segundo' : num === 3 ? 'tercer' : num === 4 ? 'cuarto' : 'quinto'} Año
+                        </td>
+                    </tr>
+                );
+
+                allSubjects.forEach((s, index) => {
+                    // Determinar si hay que mostrar un divisor antes de esta materia
+                    if (index === 0) rows.push(<YearDivider key="y1" num={1} />);
+                    else if (allSubjects[index-1].cod === '716') rows.push(<YearDivider key="y2" num={2} />);
+                    else if (allSubjects[index-1].cod === '728') rows.push(<YearDivider key="y3" num={3} />);
+                    else if (allSubjects[index-1].cod === '739') rows.push(<YearDivider key="y4" num={4} />);
+                    
+                    // Lógica para el paso de 4to a 5to basado en optativas (3.0 pts)
+                    if (s.isOptativa) {
+                        const currentVal = parseFloat(s.pts || 0.5);
+                        // Si la materia anterior nos hizo cruzar los 3.0 pts, o si ya no hay más optativas y empezamos Seminario
+                        if (optRunningSum >= 3.0 && !year5Shown) {
+                            rows.push(<YearDivider key="y5" num={5} />);
+                            year5Shown = true;
+                        }
+                        optRunningSum += currentVal;
+                    }
+
+                    // Forzar Year 5 si llegamos a Seminario/Tesis y no se ha mostrado
+                    if ((s.cod === '751' || s.cod === '753') && !year5Shown) {
+                        rows.push(<YearDivider key="y5-force" num={5} />);
+                        year5Shown = true;
+                    }
+
+                    const status = checkStatus(s);
+                    const rowStyle = getRowStyle(status, s);
+                    const isBlocked = status === 'bloqueada';
+                    const listType = s.isOptativa ? 'optativa' : 'base';
+                    const isUrgent = status === 'urgente';
+                    const tagClass = getTagStyle(status, s);
+                    
+                    const canAddNote = (s.correlativas || []).every(c => {
+                        const found = allSubjects.find(sub => sub.cod === c);
+                        return found && found.nota && !isNaN(parseFloat(found.nota));
+                    });
+
+                    const isGeneric = (s.cod === '751' && s.materia === 'Seminario') || (s.cod === '753' && s.materia === 'Tesis de Licenciatura');
+                    const tickColor = isUrgent ? "text-orange-600" : (s.preparandoFinal ? "text-blue-600" : "text-slate-600");
+
+                    rows.push(
+                        <tr key={s.cod} className={`${rowStyle} border-b hover:brightness-95 transition-all relative`}>
+                            <td 
+                                className="p-4 text-xs font-mono text-slate-500 font-bold cursor-pointer"
+                                onClick={() => s.cursada && togglePreparando(s.cod, listType)}
+                            >
+                                {s.cod}
+                            </td>
+                            <td className="p-4 no-print text-center">
+                                <button 
+                                    disabled={isBlocked && !s.nota}
+                                    onClick={() => cycleStatus(s.cod, s.enCurso, s.cursada, listType)}
+                                    className={`p-2 rounded-xl transition-all border-2 ${(isBlocked && !s.nota) ? 'opacity-20 cursor-not-allowed bg-slate-200 border-transparent' : 'bg-white/80 hover:bg-white border-transparent hover:border-blue-400 shadow-sm active:scale-95'}`}
+                                >
+                                    {s.nota ? (
+                                        <span className="text-[#40E0D0]"><IconGraduation /></span>
+                                    ) : s.cursada ? (
+                                        <span className={tickColor}><IconCheck /></span>
+                                    ) : s.enCurso ? (
+                                        <span className="text-blue-600"><IconBookOpen /></span>
+                                    ) : (
+                                        <span className="text-slate-300"><IconPlus /></span>
+                                    )}
+                                </button>
+                            </td>
+                            <td className="p-4">
+                                <div className="flex flex-col">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-bold text-sm text-slate-900 leading-tight">{s.materia}</span>
+                                        {s.link && (
+                                            <a href={formatUrl(s.link)} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-700 no-print">
+                                                <IconLink />
+                                            </a>
+                                        )}
+                                    </div>
+                                    <div className="flex flex-wrap gap-2 mt-1">
+                                        {s.isOptativa && <span className={`text-[9px] font-bold uppercase px-1 rounded border transition-colors ${tagClass}`}>Optativa ({s.pts === '1' ? '1.0' : '0.5'} pts)</span>}
+                                        {status === 'habilitadaCursada' && !s.enCurso && !s.cursada && (
+                                            <span className="text-[9px] text-blue-700 font-bold uppercase px-1 bg-white border border-blue-200 rounded flex items-center gap-1">
+                                                <IconBookOpen className="w-2.5 h-2.5" /> Habilitada p/ Cursar
+                                            </span>
+                                        )}
+                                        {s.enCurso && (
+                                            <span className="text-[9px] text-blue-900 font-bold uppercase px-1 bg-blue-200 border border-blue-300 rounded flex items-center gap-1 animate-pulse">
+                                                En curso
+                                            </span>
+                                        )}
+                                        {s.preparandoFinal && (
+                                            <span 
+                                                className={`text-[9px] font-bold uppercase px-1 rounded flex items-center gap-1 cursor-pointer hover:brightness-110 border ${isUrgent ? 'text-orange-900 bg-orange-300 border-orange-400' : 'text-blue-900 bg-blue-300 border-blue-400'}`}
+                                                onClick={() => togglePreparando(s.cod, listType)}
+                                            >
+                                                <IconHourglass /> Preparando el examen final
+                                            </span>
+                                        )}
+                                        {(status === 'listaParaRendir' || status === 'urgente') && !s.preparandoFinal && (
+                                            <span 
+                                                className={`text-[9px] font-bold uppercase px-1 rounded flex items-center gap-1 cursor-pointer border ${isUrgent ? 'text-orange-800 bg-orange-100 border-orange-300' : 'text-blue-800 bg-blue-200 border-blue-400'}`}
+                                                onClick={() => togglePreparando(s.cod, listType)}
+                                            >
+                                                <IconGraduation className="w-2 h-2" /> Lista para rendir
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </td>
+                            <td className="p-4 text-center">
+                                <div className="flex flex-wrap gap-1 justify-center">
+                                    {s.correlativas && s.correlativas.length > 0 ? s.correlativas.map(c => {
+                                        const found = allSubjects.find(subj => subj.cod === c);
+                                        const isCompleted = found && found.nota;
+                                        const isCourseDone = found && found.cursada;
+                                        return (
+                                            <span key={c} className={`px-1.5 py-0.5 rounded text-[9px] font-black border ${isCompleted ? 'bg-emerald-600 text-white border-emerald-700' : isCourseDone ? 'bg-slate-400 text-white border-slate-500' : 'bg-white text-slate-700 border-slate-300'}`}>
+                                                {c}
+                                            </span>
+                                        );
+                                    }) : <span className="text-slate-400">-</span>}
+                                </div>
+                            </td>
+                            <td className="p-4">
+                                <div className="flex items-center gap-2">
+                                    <input 
+                                        type="date" 
+                                        value={s.fecha} 
+                                        onChange={e => handleUpdate(s.cod, 'fecha', e.target.value, listType)}
+                                        className="bg-transparent text-xs outline-none no-print font-medium"
+                                    />
+                                    {status === 'urgente' && (
+                                        <span className="text-red-600 animate-bounce no-print" title="¡Deberías rendir esta materia pronto!">
+                                            <IconAlert />
+                                        </span>
+                                    )}
+                                </div>
+                                <span className="hidden print:inline text-xs">{s.fecha}</span>
+                            </td>
+                            <td className="p-4 text-center">
+                                <input 
+                                    type="number" 
+                                    value={s.nota} 
+                                    placeholder="-"
+                                    onChange={e => handleUpdate(s.cod, 'nota', e.target.value, listType)}
+                                    className={`w-12 text-center font-black bg-white/70 border rounded py-1 text-sm focus:ring-2 focus:ring-blue-500 outline-none no-print ${(!canAddNote && !s.nota) || isGeneric ? 'opacity-20 cursor-not-allowed border-slate-200' : 'border-slate-300'}`}
+                                    disabled={(!canAddNote && !s.nota) || isGeneric}
+                                />
+                                <span className="hidden print:inline text-sm font-bold">{s.nota}</span>
+                            </td>
+                            <td className="p-4 no-print text-right">
+                                <div className="flex items-center gap-3 justify-end">
+                                    <button onClick={() => openEditItem(s)} className="text-slate-500 hover:text-blue-700 transition-colors" title="Configurar">
+                                        <IconEdit />
+                                    </button>
+                                    {s.isOptativa && (
+                                        <button onClick={() => deleteOptativa(s.cod)} className="text-slate-400 hover:text-red-600 transition-colors" title="Eliminar">
+                                            <IconTrash />
+                                        </button>
+                                    )}
+                                </div>
+                            </td>
+                        </tr>
+                    );
+                });
+                return rows;
+            };
+
             return (
                 <div className="max-w-6xl mx-auto p-4 md:p-8">
-                    {/* Header Flexible Rediseñado */}
+                    {/* Header Flexible */}
                     <div className="bg-slate-900 rounded-t-xl p-6 text-white shadow-2xl flex flex-col gap-4">
                         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 w-full">
                             <div className="flex items-center gap-5 flex-1 min-w-0">
@@ -314,16 +525,18 @@
                                     <IconGraduation className="w-14 h-14 text-[#40E0D0]" color="#40E0D0" />
                                 </div>
                                 <div className="flex flex-col min-w-0 flex-1">
-                                    <h1 className="text-2xl font-bold tracking-tight leading-snug whitespace-nowrap">
-                                        Astronomía UNLP | Plan de Estudios
+                                    <h1 className="text-2xl font-bold tracking-tight leading-snug whitespace-nowrap text-white">
+                                        Licenciatura en Astronomía | Plan de Estudios
                                     </h1>
-                                    <input 
-                                        value={userName} 
-                                        onChange={(e) => setUserName(e.target.value)}
-                                        className="bg-transparent border-none p-0 text-[#40E0D0] focus:outline-none focus:ring-0 font-bold text-2xl hover:brightness-110 transition-colors cursor-pointer w-full lg:w-fit"
-                                        style={{ width: `${userName.length + 1}ch` }}
-                                        title="Haz clic para editar tu nombre"
-                                    />
+                                    <div className="flex items-center gap-2">
+                                        <input 
+                                            value={userName} 
+                                            onChange={(e) => setUserName(e.target.value)}
+                                            className="bg-transparent border-none p-0 text-[#40E0D0] focus:outline-none focus:ring-0 font-bold text-2xl hover:brightness-110 transition-colors cursor-pointer w-full lg:w-fit"
+                                            style={{ width: `${userName.length + 1}ch` }}
+                                            title="Haz clic para editar tu nombre"
+                                        />
+                                    </div>
                                     <p className="text-slate-500 text-[10px] uppercase tracking-widest mt-1 font-semibold">Facultad de Ciencias Astronómicas y Geofísicas - UNLP</p>
                                 </div>
                             </div>
@@ -347,6 +560,9 @@
 
                     {/* Acciones */}
                     <div className="bg-white p-4 border-x border-slate-200 flex justify-end gap-3 no-print">
+                        <button onClick={exportCSV} className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all">
+                            <IconFileSpreadsheet /> Exportar CSV
+                        </button>
                         <button onClick={() => window.print()} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all">
                             <IconDownload /> Exportar PDF
                         </button>
@@ -354,7 +570,6 @@
                             onClick={openAddOptativa} 
                             disabled={totalPts >= 5}
                             className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all shadow-lg ${totalPts >= 5 ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-200'}`}
-                            title={totalPts >= 5 ? "Has completado los 5 puntos de optativas" : "Agregar nueva materia optativa"}
                         >
                             <IconPlus /> Agregar Materia Optativa
                         </button>
@@ -375,154 +590,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {allSubjects.map((s) => {
-                                    const status = checkStatus(s);
-                                    const rowStyle = getRowStyle(status, s);
-                                    const isBlocked = status === 'bloqueada';
-                                    const listType = s.isOptativa ? 'optativa' : 'base';
-                                    const isUrgent = status === 'urgente';
-                                    const tagClass = getTagStyle(status, s);
-                                    
-                                    const canAddNote = (s.correlativas || []).every(c => {
-                                        const found = allSubjects.find(sub => sub.cod === c);
-                                        return found && found.nota && !isNaN(parseFloat(found.nota));
-                                    });
-
-                                    const isGeneric = (s.cod === '751' && s.materia === 'Seminario') || (s.cod === '753' && s.materia === 'Tesis de Licenciatura');
-                                    const tickColor = isUrgent ? "text-orange-600" : (s.preparandoFinal ? "text-blue-600" : "text-slate-600");
-
-                                    return (
-                                        <tr key={s.cod} className={`${rowStyle} border-b hover:brightness-95 transition-all relative`}>
-                                            <td 
-                                                className="p-4 text-xs font-mono text-slate-500 font-bold cursor-pointer"
-                                                onClick={() => s.cursada && togglePreparando(s.cod, listType)}
-                                                title={s.cursada ? "Click para marcar que estás preparando el final" : ""}
-                                            >
-                                                {s.cod}
-                                            </td>
-                                            <td className="p-4 no-print text-center">
-                                                <button 
-                                                    disabled={isBlocked && !s.nota}
-                                                    onClick={() => cycleStatus(s.cod, s.enCurso, s.cursada, listType)}
-                                                    className={`p-2 rounded-xl transition-all border-2 ${(isBlocked && !s.nota) ? 'opacity-20 cursor-not-allowed bg-slate-200 border-transparent' : 'bg-white/80 hover:bg-white border-transparent hover:border-blue-400 shadow-sm active:scale-95'}`}
-                                                >
-                                                    {s.nota ? (
-                                                        <span className="text-[#40E0D0]"><IconGraduation /></span>
-                                                    ) : s.cursada ? (
-                                                        <span className={tickColor}><IconCheck /></span>
-                                                    ) : s.enCurso ? (
-                                                        <span className="text-blue-600"><IconBookOpen /></span>
-                                                    ) : (
-                                                        <span className="text-slate-300"><IconPlus /></span>
-                                                    )}
-                                                </button>
-                                            </td>
-                                            <td className="p-4">
-                                                <div className="flex flex-col">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="font-bold text-sm text-slate-900 leading-tight">{s.materia}</span>
-                                                        {s.link && (
-                                                            <a href={formatUrl(s.link)} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-700 no-print">
-                                                                <IconLink />
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex flex-wrap gap-2 mt-1">
-                                                        {s.isOptativa && <span className={`text-[9px] font-bold uppercase px-1 rounded border transition-colors ${tagClass}`}>Optativa ({s.pts === '1' ? '1.0' : '0.5'} pts)</span>}
-                                                        
-                                                        {status === 'habilitadaCursada' && !s.enCurso && !s.cursada && (
-                                                            <span className="text-[9px] text-blue-700 font-bold uppercase px-1 bg-white border border-blue-200 rounded flex items-center gap-1">
-                                                                <IconBookOpen className="w-2.5 h-2.5" /> Habilitada p/ Cursar
-                                                            </span>
-                                                        )}
-
-                                                        {s.enCurso && (
-                                                            <span className="text-[9px] text-blue-900 font-bold uppercase px-1 bg-blue-200 border border-blue-300 rounded flex items-center gap-1 animate-pulse">
-                                                                En curso
-                                                            </span>
-                                                        )}
-
-                                                        {s.preparandoFinal && (
-                                                            <span 
-                                                                className={`text-[9px] font-bold uppercase px-1 rounded flex items-center gap-1 cursor-pointer hover:brightness-110 border ${isUrgent ? 'text-orange-900 bg-orange-300 border-orange-400' : 'text-blue-900 bg-blue-300 border-blue-400'}`}
-                                                                onClick={() => togglePreparando(s.cod, listType)}
-                                                            >
-                                                                <IconHourglass /> Preparando el examen final
-                                                            </span>
-                                                        )}
-
-                                                        {(status === 'listaParaRendir' || status === 'urgente') && !s.preparandoFinal && (
-                                                            <span 
-                                                                className={`text-[9px] font-bold uppercase px-1 rounded flex items-center gap-1 cursor-pointer border ${isUrgent ? 'text-orange-800 bg-orange-100 border-orange-300' : 'text-blue-800 bg-blue-200 border-blue-400'}`}
-                                                                onClick={() => togglePreparando(s.cod, listType)}
-                                                            >
-                                                                <IconGraduation className="w-2 h-2" /> Lista para rendir
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="p-4 text-center">
-                                                <div className="flex flex-wrap gap-1 justify-center">
-                                                    {s.correlativas && s.correlativas.length > 0 ? s.correlativas.map(c => {
-                                                        const found = allSubjects.find(subj => subj.cod === c);
-                                                        const isCompleted = found && found.nota;
-                                                        const isCourseDone = found && found.cursada;
-                                                        return (
-                                                            <span key={c} className={`px-1.5 py-0.5 rounded text-[9px] font-black border ${isCompleted ? 'bg-emerald-600 text-white border-emerald-700' : isCourseDone ? 'bg-slate-400 text-white border-slate-500' : 'bg-white text-slate-700 border-slate-300'}`}>
-                                                                {c}
-                                                            </span>
-                                                        );
-                                                    }) : <span className="text-slate-400">-</span>}
-                                                </div>
-                                            </td>
-                                            <td className="p-4">
-                                                <div className="flex items-center gap-2">
-                                                    <input 
-                                                        type="date" 
-                                                        value={s.fecha} 
-                                                        onChange={e => handleUpdate(s.cod, 'fecha', e.target.value, listType)}
-                                                        className="bg-transparent text-xs outline-none no-print font-medium"
-                                                    />
-                                                    {isUrgent && (
-                                                        <span className="text-red-600 animate-bounce no-print" title="¡Deberías rendir esta materia pronto!">
-                                                            <IconAlert />
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <span className="hidden print:inline text-xs">{s.fecha}</span>
-                                            </td>
-                                            <td className="p-4 text-center">
-                                                <input 
-                                                    type="number" 
-                                                    value={s.nota} 
-                                                    placeholder="-"
-                                                    onChange={e => handleUpdate(s.cod, 'nota', e.target.value, listType)}
-                                                    className={`w-12 text-center font-black bg-white/70 border rounded py-1 text-sm focus:ring-2 focus:ring-blue-500 outline-none no-print ${(!canAddNote && !s.nota) || isGeneric ? 'opacity-20 cursor-not-allowed border-slate-200' : 'border-slate-300'}`}
-                                                    disabled={(!canAddNote && !s.nota) || isGeneric}
-                                                    title={isGeneric ? "Primero edita esta materia con su nombre real" : ""}
-                                                />
-                                                <span className="hidden print:inline text-sm font-bold">{s.nota}</span>
-                                            </td>
-                                            <td className="p-4 no-print text-right">
-                                                <div className="flex items-center gap-3 justify-end">
-                                                    <button onClick={() => openEditItem(s)} className="text-slate-500 hover:text-blue-700 transition-colors" title="Configurar">
-                                                        <IconEdit />
-                                                    </button>
-                                                    {s.isOptativa && (
-                                                        <button 
-                                                            onClick={() => deleteOptativa(s.cod)} 
-                                                            className="text-slate-400 hover:text-red-600 transition-colors"
-                                                            title="Eliminar"
-                                                        >
-                                                            <IconTrash />
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                {renderTableContent()}
                             </tbody>
                         </table>
                     </div>
@@ -563,8 +631,7 @@
                                                 value={newSubj.pts}
                                                 onChange={e => setNewSubj({...newSubj, pts: e.target.value})}
                                             >
-                                                {/* No permitir anual si restan solo 0.5 puntos para el tope */}
-                                                {(editingItem || totalPts <= 4) && <option value="1">Anual (1.0 punto)</option>}
+                                                {(pointsExcludingCurrent + 1 <= 5) && <option value="1">Anual (1.0 punto)</option>}
                                                 <option value="0.5">Cuatrimestral (0.5 puntos)</option>
                                             </select>
                                         </div>
@@ -578,7 +645,6 @@
                                             placeholder="Ej: aula-virtual.unlp.edu.ar"
                                         />
                                     </div>
-
                                     <div>
                                         <label className="block text-[10px] font-black text-slate-500 uppercase mb-1 tracking-wider">Correlativas</label>
                                         <div className={`border rounded-lg p-3 space-y-2 ${editingItem && !editingItem.isOptativa && !editingItem.isEditable ? 'bg-slate-100 opacity-60' : 'bg-slate-50'}`}>
@@ -608,7 +674,6 @@
                                             )}
                                         </div>
                                     </div>
-
                                     <div className="pt-4 flex gap-3">
                                         <button onClick={resetModal} className="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200 transition-colors">Cancelar</button>
                                         <button onClick={saveItemChanges} className="flex-1 bg-blue-600 py-3 rounded-xl font-bold text-white shadow-lg hover:bg-blue-700 transition-colors">Guardar</button>
@@ -619,10 +684,10 @@
                     )}
                     
                     <footer className="mt-8 text-center text-slate-400 text-[10px] uppercase tracking-[0.2em] no-print py-4 border-t border-slate-200">
-                        <p>FCAG UNLP - Licenciatura en Astronomía</p>
                         <p className="mt-2 font-semibold">
-                            Desarrollado por <a href="https://github.com/Petercantropvs" target="_blank" rel="noopener noreferrer" className="text-blue-500 font-bold hover:underline transition-colors">Pedro Villegas</a> | Mar 2026
+                            Desarrollado por <a href="https://github.com/Petercantropvs" target="_blank" rel="noopener noreferrer" className="text-blue-500 font-bold hover:underline transition-colors">Pedro G Villegas</a>
                         </p>
+                        <p className="mt-2">© Bajo licencia MIT | Mar 2026</p>
                     </footer>
                 </div>
             );
