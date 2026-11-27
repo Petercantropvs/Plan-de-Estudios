@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!--
+  Plan de Estudios Interactivo — Licenciatura en Astronomía (FCAGLP - UNLP)
+  Copyright (c) 2026 Pedro G. Villegas
+  Licencia: MIT (https://opensource.org/licenses/MIT)
+  Repositorio: https://github.com/Petercantropvs/tu-repositorio
+-->
 <html lang="es">
     <head>
         <meta charset="UTF-8">
@@ -38,6 +44,7 @@
                     urgent:  v('urgent'),  'urgent-soft':  v('urgent-soft'),  'urgent-border':  v('urgent-border'),
                     info:    v('info'),    'info-soft':    v('info-soft'),    'info-border':    v('info-border'),
                     final:   v('final'),   'final-soft':   v('final-soft'),   'final-border':   v('final-border'),
+                    danger:  v('danger'),  'danger-soft':  v('danger-soft'),  'danger-border':  v('danger-border'),
                     // Barra superior (fija, no cambia con el tema)
                     brand: v('brand-bg'), 'brand-alt': v('brand-bg-alt'), 'brand-line': v('brand-border'), 'brand-muted': v('brand-muted'), 'brand-accent': v('brand-accent'), 'stat-good': v('stat-good'), 'stat-warn': v('stat-warn'), 'stat-mid': v('stat-mid'), 'stat-info': v('stat-info'),
                 } } }
@@ -80,11 +87,13 @@
                 --urgent:  194 65 12;   --urgent-soft:  254 215 170;  --urgent-border:  253 186 116; /* cursada por caducar · orange */
                 --info:    37 99 235;   --info-soft:    219 234 254;  --info-border:    96 165 250;  /* en curso          · blue    */
                 --final:   29 78 216;   --final-soft:   147 197 253;  --final-border:   96 165 250;  /* preparando final  · blue    */
+                --danger:  185 28 28;   --danger-soft:  254 202 202;  --danger-border:  252 165 165;  /* nota sin correlativas · red */
 
                 /* Barras laterales de color en las filas */
                 --bar-info:   37 99 235;   /* #2563eb */
                 --bar-urgent: 249 115 22;  /* #f97316 */
                 --bar-warning:234 179 8;   /* #eab308 */
+                --bar-danger: 239 68 68;
 
                 /* Barra superior y cabecera del modal: iguales en claro y oscuro */
                 --brand-bg:       15 23 42;     /* slate-900 */
@@ -123,10 +132,12 @@
                     --urgent:  251 146 60;  --urgent-soft:  70 35 14;   --urgent-border:  124 62 24;
                     --info:    96 165 250;  --info-soft:    20 40 78;   --info-border:    37 78 150;
                     --final:   147 197 253; --final-soft:   30 58 120;  --final-border:   59 105 190;
+                    --danger:  248 113 113; --danger-soft:  69 20 20;   --danger-border:  127 29 29;
 
                     --bar-info:   96 165 250;
                     --bar-urgent: 251 146 60;
                     --bar-warning:250 204 21;
+                    --bar-danger: 248 113 113;
                 }
             }
 
@@ -138,13 +149,30 @@
             /* Ocultar flechas en inputs numéricos */
             input[type="number"]::-webkit-inner-spin-button,
             input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+            input[type="date"]:disabled::-webkit-calendar-picker-indicator { cursor: default; }
             /* El selector de fecha (calendario) se dibuja en oscuro cuando el tema es oscuro */
             .dark input[type="date"] { color-scheme: dark; }
+
+            /* Festejo: cada pieza de confeti cae desde arriba hasta salir de la pantalla, girando */
+            .confeti { position: fixed; top: -60px; pointer-events: none; animation-name: caer-confeti; animation-timing-function: linear; animation-fill-mode: both; }
+            @keyframes caer-confeti {
+                from { transform: translateY(0)} /* rotate(0deg); } */
+                to   { transform: translateY(115vh)} /* rotate(540deg); } */
+            }
+            /* El cartel aparece creciendo desde más chico */
+            .cartel-festejo { animation: aparecer-cartel 0.5s ease-out both; }
+            @keyframes aparecer-cartel {
+                from { transform: scale(0.6); opacity: 0; }
+                to   { transform: scale(1); opacity: 1; }
+            }
+            /* Quien tiene activada la opción "reducir movimiento" no ve el confeti */
+            @media (prefers-reduced-motion: reduce) { .confeti, .cartel-festejo { animation: none; } .confeti { display: none; } }
 
             /* Barras laterales de estado (se suman a las clases de color de la fila) */
             .bar-info    { box-shadow: inset 6px 0 0 rgb(var(--bar-info)); }
             .bar-urgent  { box-shadow: inset 6px 0 0 rgb(var(--bar-urgent)); }
             .bar-warning { box-shadow: inset 6px 0 0 rgb(var(--bar-warning)); }
+            .bar-danger  { box-shadow: inset 6px 0 0 rgb(var(--bar-danger)); }
 
             /* Scrollbar */
             .custom-scroll::-webkit-scrollbar { width: 6px; }
@@ -169,27 +197,108 @@
             /* ============================================================
             4) IMPRESIÓN (PDF)
             ============================================================ */
+            /* Hoja A4 vertical con márgenes chicos (se declara fuera de @media porque @page solo aplica al imprimir) */
+            /* Página A4 vertical SIN márgenes del navegador: los márgenes se arman con el padding del body.
+               Así se respetan sea cual sea la opción "Márgenes" del cuadro de impresión. */
+            @page { size: A4 portrait; margin: 0; }
+
             @media print {
+                /* ---- Ajustes del PDF: tocá solo estos valores ----
+                   --pdf-margen   espacio sin contenido alrededor de la hoja para asegurar la impresión
+                   --pdf-alto     alto del contenido (297mm de la hoja menos los dos márgenes, con unos mm de holgura)
+                   --pdf-relleno  espacio vertical dentro de cada celda
+                   (el tamaño de letra se calcula solo según la cantidad de filas: ver fuentePdf) */
+                :root { --pdf-margen: 8mm; --pdf-alto: 296mm; --pdf-relleno: 2px; }
+
+                /* Conserva los colores de fondo al imprimir (sin esto los navegadores los omiten) */
+                * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
                 .no-print { display: none !important; }
-                body { background: white !important; padding: 0 !important; }
-                .max-w-6xl { max-width: 100% !important; border: none !important; box-shadow: none !important; }
+                html, body { height: auto !important; min-height: 0 !important; }
+                body { background: white !important; padding: 0 !important;}
+
+                /* La hoja ocupa toda la carilla: el encabezado va arriba y la tabla se estira hasta abajo */
+                .max-w-6xl {
+                    display: flex !important; flex-direction: column;
+                    height: var(--pdf-alto); max-width: 100% !important;
+                    border: none !important; box-shadow: none !important;
+                }
+                .print-body { flex: 1; display: flex; flex-direction: column; padding: 0 !important; }
+                .max-w-6xl .overflow-x-auto { flex: 1; overflow: visible !important; }
+                .max-w-6xl table { height: 100%; }
                 .rounded-xl, .rounded-t-xl { border-radius: 0 !important; }
                 tr { page-break-inside: avoid; }
 
-                /* Encabezado en 2 columnas: título a la izquierda, estadísticas a la derecha */
+                /* Fija el alto mínimo de encabezado y separadores para que solo crezcan las materias */
+                thead tr,
+                tr.separador-anio {
+                    height: 1px !important;
+                }
+
+                /* Espacio reservado para un futuro pie de página */
+                .print-footer {
+                    border-top: 1px solid rgb(var(--border-subtle));
+                    padding: 6px var(--pdf-margen) var(--pdf-margen) var(--pdf-margen);
+                    font-size: 7.5px;
+                    color: rgb(var(--text-muted));
+                    justify-content: space-between;
+                    align-items: center;
+                }
+                .print-footer-link { 
+                    color: inherit;
+                    text-decoration: none;
+                }
+
+                /* Encabezado: título a la izquierda, estadísticas a la derecha */
                 .print-header-layout {
                     display: grid !important;
                     grid-template-columns: 1fr auto !important;
                     align-items: center !important;
-                    gap: 2rem !important;
+                    gap: 16px !important;
+                    padding: var(--pdf-margen) !important;
                 }
+                .print-header-layout h1, .print-header-layout input { font-size: 20px !important; line-height: 1.2 !important; }
+                .print-header-layout p { font-size: 7px !important; margin-top: 0 !important; }
+                .print-header-layout svg { width: 36px !important; height: 36px !important; }
+
                 /* Las 4 cajas de estadísticas en cuadrícula de 2x2 */
                 .print-stats-container {
                     display: grid !important;
-                    grid-template-columns: repeat(2, 140px) !important;
-                    gap: 10px !important;
+                    grid-template-columns: repeat(2, 90px) !important;
+                    gap: 6px !important;
                 }
                 .stat-group { display: contents; }
+                .stat-box { display: flex !important; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px !important; box-shadow: none !important; 
+                    padding: 2px 6px !important; min-width: 0px !important; min-height: 50px !important;}
+                .stat-box span:first-child { font-size: 7px !important; line-height: 1.1 !important; margin-bottom: 2px !important;}
+                .stat-box span:last-child { font-size: 18px !important; line-height: 1.1 !important;}
+                /* Tabla: letra según --pdf-fuente, con aire a los costados */
+                .max-w-6xl table td, .max-w-6xl table th { padding: var(--pdf-relleno) 8px !important; }
+                table td { line-height: 1.2 !important; }
+                /* Zona segura en el borde izquierdo (columna Código) */
+                .max-w-6xl table td:first-child, .max-w-6xl table th:first-child { padding-left: var(--pdf-margen) !important; }
+                /* Zona segura en el borde derecho (columna Notas, la anteúltima del HTML) */
+                .max-w-6xl table td:nth-last-child(2), .max-w-6xl table th:nth-last-child(2) {padding-right: var(--pdf-margen) !important;}
+                table td, table td * { font-size: var(--pdf-fuente, 10px) !important; }
+                table th { font-size: 8px !important; }
+                table td input { width: 2.2em !important; height: 1.5em !important; padding: 0 !important;
+                                border: none !important; background: transparent !important; }
+                table td input::placeholder { color: transparent; }  /* opcional: no imprime los "-" de casilleros vacíos */
+                /* Separadores de año: siempre más chicos que las materias y compactos */
+                tr.separador-anio td { font-size: clamp(8px, calc(var(--pdf-fuente, 10px) - 2px), 10px) !important; padding: 2px var(--pdf-margen) !important; letter-spacing: 0.12em !important; }
+
+                /* Los carteles bajo el nombre (Optativa, Preparando final, etc.) no se imprimen */
+                .fila-etiquetas { display: none !important; }
+
+                /* Correlativas */
+                .pill-correlativa {
+                    /* background: none !important; color: rgb(var(--text-ink)) !important;  */
+                    padding: 1.5px 4.5px !important;
+                    border-radius: 2.5px !important;
+                    font-size: max(8px, calc(var(--pdf-fuente, 10px) - 2px)) !important; 
+                    line-height: 1.2 !important;
+                    font-weight: 700 !important;
+                }
             }
         </style>
     </head>
@@ -197,7 +306,7 @@
         <div id="root"></div>
     
         <script type="text/babel">
-            const { useState, useEffect } = React;
+            const { useState, useEffect, useRef } = React;
     
             /* ============================================================
             BLOQUE DATOS — materias del plan
@@ -220,6 +329,8 @@
             Campos extra (solo Seminario y Tesis):
                 requiereConfiguracion  true = el usuario debe ponerle nombre y correlativas
                 configurado            false hasta que se guarde desde el modal de edición
+                esTesis                true = es la Tesis: recorrido corto (habilitada → en curso → completada), sin notas
+                completada             true = la Tesis está terminada (cuenta como aprobada)
             ============================================================ */
             const crearMateria = (cod, materia, anio, correlativas = [], extra = {}) => ({
                 cod, materia, anio, correlativas,
@@ -259,7 +370,7 @@
                 crearMateria('739', 'Elementos de Astrofísica Teórica', 3, ['732', '735']),
                 // --- 5to año: cierre de carrera (el 4to año son solo optativas) ---
                 crearMateria('751', 'Seminario', 5, [], SIN_CONFIGURAR),
-                crearMateria('753', 'Tesis de Licenciatura', 5, [], SIN_CONFIGURAR),
+                crearMateria('753', 'Tesis de Licenciatura', 5, [], { esTesis: true }), // se habilita al aprobar los 5 puntos de optativas
             ];
     
             // Códigos de las materias que van siempre al final de la lista
@@ -310,14 +421,39 @@
             "Pura" = recibe datos, devuelve un resultado y no modifica nada.
             Por eso se pueden probar solas en la consola del navegador.
             ============================================================ */
-    
+            const URL_APP = 'https://petercantropvs.github.io/plan-astronomia'; // A EDITAR
             // Cursada urgente si faltan menos de MESES_URGENCIA meses para la fecha límite
             const MESES_URGENCIA = 12;
             const DIAS_POR_MES = 30.44;
             const MS_POR_DIA = 1000 * 60 * 60 * 24;
+
+            const formatearFecha = (fecha, tipo = '') => {
+                if (!fecha) return '';
+                if (tipo === 'largo') 
+                    return fecha.toLocaleDateString('es-AR', {day: 'numeric', month: 'long', year: 'numeric',});
+                const [anio, mes, dia] = fecha.split('-');
+                return `${dia}/${mes}/${anio}`;
+            };
     
             // ¿Alguna nota es 4 o más? (las notas vacías "" no cuentan)
-            const isApproved = (s) => s.notas.some(n => n !== '' && parseFloat(n) >= 4);
+            const isApproved = (s) => s.notas.some(n => n !== '' && parseFloat(n) >= 4); //s.completada === true ||
+            // (completada === true es el "aprobado" de la Tesis, que no tiene notas) --> esto no es cierto, lo apago y testeo
+            
+            // ¿Tiene alguna nota cargada? (aunque sea un aplazo)
+            const tieneNota = (s) => s.notas.some(n => n !== '');
+
+            // ¿Está cursada? Sí si fue marcada como cursada o si tiene alguna nota cargada:
+            // para rendir un final hay que haber aprobado la cursada. La Tesis no tiene cursada.
+            const estaCursada = (s) => s.cursada === true || (!s.esTesis && tieneNota(s));
+
+            // ¿Está cursada? Sí si fue marcada como cursada o si ya está aprobada (aprobar implica haber cursado)
+            // const estaCursada = (s) => s.cursada === true || isApproved(s);
+            
+            // Suma los puntos de una lista de optativas
+            const sumarPuntos = (lista) => lista.reduce((t, o) => t + o.pts, 0);
+
+            // Suma solo los puntos de las optativas aprobadas
+            const puntosAprobados = (lista) => sumarPuntos(lista.filter(isApproved));
     
             // Cantidad de notas menores a 4 (aplazos)
             const countFailures = (s) => s.notas.filter(n => n !== '' && parseFloat(n) < 4).length;
@@ -325,35 +461,46 @@
             // ¿El texto escrito es una nota válida? (vacío o número de 0 a 10)
             const isValidNote = (valor) => valor === '' || (parseFloat(valor) >= 0 && parseFloat(valor) <= 10);
     
-            // ¿La fecha límite está a menos de 12 meses de hoy?
+            // ¿La fecha límite está a menos de 12 meses de hoy? Si la fecha es pasada, se considera registro de aprobación de cursada/examen
             const checkUrgency = (fecha) => {
                 if (!fecha) return false;
                 const mesesRestantes = (new Date(fecha) - new Date()) / (MS_POR_DIA * DIAS_POR_MES);
-                return mesesRestantes < MESES_URGENCIA;
+                return mesesRestantes > 0 && mesesRestantes < MESES_URGENCIA;
             };
     
             /* ============================================================
             BLOQUE B — estado de una materia
             ============================================================ */
     
-            // ¿Todas las correlativas de la materia 's' están aprobadas?
-            // 'todas' es la lista completa de materias (para buscar cada correlativa por código)
-            // Si no tiene correlativas, .every() devuelve true automáticamente.
-            const correlativasOk = (s, todas) => s.correlativas.every(cod => {
+            // ¿Todas las correlativas de 's' cumplen la 'condicion'? (isApproved o estaCursada)
+            // 'todas' es la lista completa de materias: busca correlativas por código
+            // Si no tiene correlativas, .every() devuelve true. Si una correlativa no existe devuelve false.
+            const correlativasOk = (s, todas, condicion) => s.correlativas.every(cod => {
                 const requerida = todas.find(x => x.cod === cod);
-                return requerida !== undefined && isApproved(requerida);
+                return requerida !== undefined && condicion(requerida);
             });
-            // ¿La materia puede cursarse o recibir notas?
-            // Sí, si ya no necesita configuración pendiente (Seminario/Tesis) y sus correlativas están aprobadas.
-            const estaHabilitada = (s, todas) =>
-                !(s.requiereConfiguracion && !s.configurado) && correlativasOk(s, todas);
+
+            // ¿Se puede CURSAR? (habilita el botón de estado). Exige correlativas CURSADAS.
+            const estaHabilitada = (s, todas) => {
+                if (s.requiereConfiguracion && !s.configurado) return false;   // Seminario: primero se configura
+                if (s.esTesis && sumarPuntos(todas.filter(x => x.isOptativa)) < MAX_PUNTOS_OPTATIVAS) return false; // Tesis: necesita los 5 puntos de optativas cargados
+                return correlativasOk(s, todas, estaCursada);
+            };
+
+            // ¿Se puede cargar la NOTA del final? Exige correlativas APROBADAS.
+            // La Tesis exige que todas las demás materias estén aprobadas.
+            const puedeRendir = (s, todas) => {
+                if (!estaHabilitada(s, todas)) return false;
+                if (s.esTesis) return todas.filter(x => !x.esTesis).every(isApproved);
+                return correlativasOk(s, todas, isApproved);
+            };
     
             // Devuelve uno de: 'rendida' | 'urgente' | 'listaParaRendir' | 'enCurso' | 'habilitada' | 'bloqueada'
             // El orden importa: la primera condición que se cumple gana.
             const checkStatus = (s, todas) => {
-                if (isApproved(s)) return 'rendida';
-                if (s.cursada && checkUrgency(s.fecha)) return 'urgente';
-                if (s.cursada) return 'listaParaRendir';
+                if (isApproved(s)) return puedeRendir(s, todas) ? 'rendida' : 'inconsistente';
+                if (estaCursada(s) && checkUrgency(s.fecha)) return 'urgente';
+                if (estaCursada(s)) return 'listaParaRendir';
                 if (s.enCurso) return 'enCurso';
                 // Seminario y Tesis: bloqueadas hasta que el usuario las configure.
                 // Después de eso siguen las reglas normales de correlativas.
@@ -362,21 +509,29 @@
     
             // Devuelve las clases de color de la fila (los colores salen de la paleta del <style>)
             const getRowStyle = (status, s) => {
-                if (isApproved(s))              return 'bg-success-soft border-success-border';
-                if (countFailures(s) > 0)       return 'bg-warning-soft border-warning-border bar-warning';
-                if (status === 'urgente')       return 'bg-urgent-soft border-urgent-border bar-urgent';
-                if (s.enCurso)                  return 'bg-info-soft border-info-border bar-info';
-                if (s.preparandoFinal)          return 'bg-final-soft border-final-border bar-info';
-                if (status === 'listaParaRendir') return 'bg-surface-soft border-strong';
-                if (status === 'habilitada')    return 'bg-surface border-subtle';
-                return 'bg-surface border-subtle opacity-60'; // bloqueada
+                if (status === 'inconsistente')          return 'bg-danger-soft border-danger-border bar-danger';
+                if (isApproved(s))                       return 'bg-success-soft border-success-border';
+                if (countFailures(s) > 0)                return 'bg-warning-soft border-warning-border bar-warning';
+                if (status === 'urgente')                return 'bg-urgent-soft border-urgent-border bar-urgent';
+                if (status === 'enCurso')                return 'bg-info-soft border-info-border bar-info';
+                if (s.preparandoFinal && !isApproved(s)) return 'bg-final-soft border-final-border bar-info';
+                if (status === 'listaParaRendir')        return 'bg-surface-soft border-strong';
+                if (status === 'habilitada')             return 'bg-surface border-subtle';
+                                                         return 'bg-surface border-subtle opacity-60'; // bloqueada
             };
     
             // Texto que se muestra para cada estado
             const ETIQUETAS_ESTADO = {
                 rendida: 'Aprobada', urgente: 'Cursada · por caducar', listaParaRendir: 'Lista para rendir',
-                enCurso: 'En curso', habilitada: 'Habilitada', bloqueada: 'Bloqueada',
+                enCurso: 'En curso', habilitada: 'Habilitada', bloqueada: 'Bloqueada', inconsistente: 'Nota sin correlativas',
             };
+
+            // Texto final de la Tesis completada
+            const TEXTO_TESIS_COMPLETA = '¡Te recibiste! 🎉';
+
+            // Texto de estado de una materia (la Tesis completada tiene el suyo)
+            const etiquetaDeEstado = (s, status) =>
+                s.esTesis && status === 'rendida' ? TEXTO_TESIS_COMPLETA : ETIQUETAS_ESTADO[status];
             
             /* ============================================================
             BLOQUE C (parte 1) — guardado y lectura en localStorage
@@ -403,21 +558,27 @@
                 }
             };
 
-            // Carga las materias guardadas y las "completa" con los datos iniciales.
-            // Sirve para datos viejos: si a una materia guardada le faltan campos nuevos
-            // (anio, configurado...), los toma de INITIAL_SUBJECTS en vez de romperse.
-            // const cargarMaterias = () => {
-            //     const guardadas = leerGuardado(CLAVES.materias, []);
-            //     return INITIAL_SUBJECTS.map(inicial => {
-            //         const guardada = guardadas.find(g => g.cod === inicial.cod);
-            //         return guardada ? { ...inicial, ...guardada } : inicial;
-            //     });
-            // }; SE REEMPLAZA POR:
-
             // Completa las materias guardadas con los datos iniciales (por si faltan campos nuevos)
+            // ¿La materia tiene datos propios del usuario? (nombre cambiado, correlativas, estado o notas)
+            const tieneDatosPropios = (guardada, inicial) =>
+                guardada.materia !== inicial.materia || (guardada.correlativas || []).length > 0 ||
+                guardada.cursada || guardada.enCurso || (guardada.notas || []).length > 0 || !!guardada.fecha;
+
             const completarMaterias = (guardadas) => INITIAL_SUBJECTS.map(inicial => {
                 const guardada = guardadas.find(g => g.cod === inicial.cod);
-                return guardada ? { ...inicial, ...guardada } : inicial;
+                if (!guardada) return inicial;
+
+                const materia = {
+                    ...inicial, ...guardada,
+                    // Campos que define el plan, no el usuario: siempre se toman de INITIAL_SUBJECTS
+                    anio: inicial.anio, esTesis: inicial.esTesis, requiereConfiguracion: inicial.requiereConfiguracion,
+                };
+                // MIGRACIÓN: los datos de versiones anteriores no traen "configurado" (o lo traen en false).
+                // Si el Seminario ya tiene datos propios, se lo considera configurado.
+                if (inicial.requiereConfiguracion) {
+                    materia.configurado = guardada.configurado === true || tieneDatosPropios(guardada, inicial);
+                }
+                return materia;
             });
 
             // Las versiones anteriores guardaban pts como texto: se convierte a número
@@ -456,7 +617,7 @@
             //   promConAplazos promedio de TODAS las notas cargadas, aplazos incluidos
             const calcularStats = (subjects, optativas, todas) => {
                 const aprobadasBase = subjects.filter(isApproved).length;
-                const puntosOptativasAprobadas = optativas.filter(isApproved).reduce((t, o) => t + o.pts, 0);
+                const puntosOptativasAprobadas = puntosAprobados(optativas);
                 const avance = ((aprobadasBase + puntosOptativasAprobadas * 2) / UNIDADES_TOTALES) * 100;
 
                 // Para cada materia aprobada, toma su primera nota >= 4
@@ -519,23 +680,27 @@
             // Las columnas de la tabla. El encabezado se dibuja a partir de esta lista,
             // y la cantidad de columnas se usa para que los separadores de año ocupen todo el ancho.
             const COLUMNAS = [
-                { titulo: 'Cód.',         clases: '' },
+                { titulo: 'Código',         clases: '' },
                 { titulo: 'Estado',       clases: 'text-center no-print' },
                 { titulo: 'Materia',      clases: '' },
                 { titulo: 'Correlativas', clases: 'text-center' },
-                { titulo: 'Vencimiento',  clases: '' },
+                { titulo: 'Fecha',  clases: 'text-center pr-12' },
                 { titulo: 'Notas',        clases: 'text-center' },
                 { titulo: '',             clases: 'no-print' }, // acciones
             ];
 
             // Las optativas ocupan 4to año hasta acumular estos puntos; el resto va a 5to
             const PUNTOS_OPTATIVAS_4TO_ANIO = 3;
+            
+            // Tamaño de letra del PDF según la cantidad de filas: con pocas filas la letra es más grande
+            // para que la tabla llene la hoja (24 filas → 13px, 34 filas → 9px)
+            const fuentePdf = (filas) => Math.max(9, Math.min(13, Math.round(13 - (filas - 24) * 0.4)));
 
             // Agrupa las materias por año, respetando el orden de la lista.
             // Devuelve: [ { anio: 1, materias: [...] }, { anio: 2, materias: [...] }, ... ]
             //  - Materias regulares, Seminario y Tesis: usan su campo `anio`.
             //  - Optativas: no tienen año fijo, se reparten entre 4to y 5to según los puntos acumulados.
-            // Si no hay optativas, el 4to año no aparece (igual que en la versión anterior).
+            // Si no hay optativas, el 4to año no aparece.
             const agruparPorAnio = (materias) => {
                 const grupos = [];
                 let puntosAcumulados = 0;
@@ -561,16 +726,63 @@
             // Color de la "pastilla" de cada correlativa, según el estado de la materia requerida
             const colorCorrelativa = (requerida) => {
                 if (requerida && isApproved(requerida)) return 'bg-success text-on-accent'; // aprobada
-                if (requerida && requerida.cursada)     return 'bg-info text-on-accent';    // cursada, falta el final
+                if (requerida && estaCursada(requerida))     return 'bg-info text-on-accent';    // cursada, falta el final
                 return 'bg-strong text-ink';                                                 // pendiente
             };
 
             // Fila separadora con el número de año (componente: se usa como <SeparadorAnio anio={2} />)
             const SeparadorAnio = ({ anio }) => (
-                <tr className="bg-brand text-white font-black uppercase tracking-widest text-[10px] text-center">
+                <tr className="separador-anio bg-brand text-white font-black uppercase tracking-widest text-[10px] text-center">
                     <td colSpan={COLUMNAS.length} className="p-2">{anio}º año</td>
                 </tr>
             );
+            
+            /* ============================================================
+            FESTEJO — confeti y cartel al recibirse
+            ============================================================ */
+
+            // Piezas de confeti (se elige una al azar para cada pieza). Agregá o quitá emojis a gusto.
+            const EMOJIS_FESTEJO = ['🎉', '🎊', '✨', '🎇', '🎆', '🎓'];
+            const CANTIDAD_CONFETI = 100;
+
+            // Cartel grande + confeti cayendo. Se muestra solo mientras está en pantalla (ver App).
+            //   nombre   → nombre del estudiante (puede estar vacío)
+            //   onCerrar → función que se llama al hacer clic para cerrarlo
+            const Festejo = ({ nombre, onCerrar }) => {
+                // Cada pieza tiene posición, tamaño, demora y duración al azar.
+                // useState con una función la calcula UNA sola vez, así no cambian si la pantalla se redibuja.
+                const [piezas] = useState(() => Array.from({ length: CANTIDAD_CONFETI }, (_, i) => ({
+                    id: i,
+                    emoji: EMOJIS_FESTEJO[Math.floor(Math.random() * EMOJIS_FESTEJO.length)],
+                    izquierda: Math.random() * 100,        // % desde el borde izquierdo
+                    tam: 20 + Math.random() * 28,          // tamaño en px
+                    demora: Math.random() * 2.5,           // segundos antes de empezar a caer
+                    duracion: 3.5 + Math.random() * 3,     // segundos que tarda en caer
+                })));
+
+                return (
+                    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 cursor-pointer no-print"
+                        onClick={onCerrar}>
+                        {piezas.map(p => (
+                            <span key={p.id} className="confeti"
+                                style={{ left: `${p.izquierda}%`, fontSize: `${p.tam}px`,
+                                        animationDelay: `${p.demora}s`, animationDuration: `${p.duracion}s` }}>
+                                {p.emoji}
+                            </span>
+                        ))}
+                        <div className="cartel-festejo relative bg-surface text-ink rounded-3xl shadow-2xl border-4 border-success-border
+                                        px-8 py-10 mx-4 max-w-lg text-center">
+                            <div className="text-7xl mb-3">🎓</div>
+                            <h2 className="text-4xl md:text-5xl font-black leading-tight text-success">{TEXTO_TESIS_COMPLETA}</h2>
+                            <p className="mt-4 text-lg font-bold">
+                                {nombre ? `¡Felicitaciones, ${nombre}!` : '¡Felicitaciones!'}
+                            </p>
+                            <p className="text-sm text-muted">Completaste la Licenciatura en Astronomía</p>
+                            <p className="mt-6 text-[10px] uppercase tracking-widest text-faint">Tocá para cerrar</p>
+                        </div>
+                    </div>
+                );
+            };
 
             /* ============================================================
             BLOQUE F2 (parte 1) — botón de estado y notas
@@ -580,22 +792,37 @@
 
             // Símbolo y color del botón de estado. (Cuando armemos los íconos, solo cambian los símbolos.)
             const iconoEstado = (s, status) => {
-                if (isApproved(s)) return { nombre: 'graduacion', color: 'text-success' };
-                if (s.cursada) {
+                if (isApproved(s)) return { nombre: 'graduacion', color: status === 'inconsistente' ? 'text-danger' : 'text-success' };
+                if (estaCursada(s)) {
                     if (status === 'urgente') return { nombre: 'check', color: 'text-urgent' };
                     if (s.preparandoFinal)    return { nombre: 'check', color: 'text-final' };
                     return { nombre: 'check', color: 'text-muted' };
                 }
-                if (s.enCurso) return { nombre: 'libro', color: 'text-info' };
+                if (status === 'enCurso') return { nombre: 'libro', color: 'text-info' };
                 return { nombre: 'mas', color: 'text-faint' };
             };
 
-            // Texto que aparece al pasar el mouse sobre el botón de estado
-            const ayudaBotonEstado = (s, status) => {
-                if (status !== 'bloqueada') return 'Cambiar estado';
+            // Explica por qué una materia no se puede cursar (o no admite nota todavía)
+            // paraCursar = false → se evalúa para cargar la nota del final (correlativas aprobadas)
+            const motivoBloqueo = (s, todas, paraCursar = true) => {
                 if (s.requiereConfiguracion && !s.configurado) return 'Primero configurala con "Editar" (nombre y correlativas)';
-                return 'Faltan correlativas por aprobar';
+                if (s.esTesis) {
+                    const puntos = sumarPuntos(todas.filter(x => x.isOptativa));
+                    if (puntos < MAX_PUNTOS_OPTATIVAS) return `Se habilita al cargar ${MAX_PUNTOS_OPTATIVAS} puntos de optativas (llevás ${puntos})`;
+                    const sinAprobar = todas.filter(x => !x.esTesis && !isApproved(x)).length;
+                    if (!paraCursar && sinAprobar > 0) return `Para cargar la nota faltan aprobar ${sinAprobar} materias`;
+                }
+                // Lista exactamente qué correlativas faltan (y avisa si alguna no existe)
+                const condicion = paraCursar ? estaCursada : isApproved;
+                const faltan = s.correlativas
+                    .filter(cod => { const r = todas.find(x => x.cod === cod); return !(r && condicion(r)); })
+                    .map(cod => { const r = todas.find(x => x.cod === cod); return r ? `${cod} (${r.materia})` : `${cod} (no existe)`; });
+                return (paraCursar ? 'Falta cursar: ' : 'Falta aprobar: ') + faltan.join(', ');
             };
+
+            // Texto que aparece al pasar el mouse sobre el botón de estado
+            const ayudaBotonEstado = (s, status, todas) =>
+                status !== 'bloqueada' ? 'Cambiar estado' : motivoBloqueo(s, todas);
 
             // Las notas a mostrar, cada una con su posición REAL en la lista de notas.
             // Si no hay ninguna, devuelve un casillero vacío para poder escribir la primera.
@@ -628,10 +855,27 @@
             const BASE_ETIQUETA = 'text-[10px] font-bold uppercase px-1.5 rounded border';
 
             // Lista de etiquetas que le corresponden a una materia, según sus datos y su estado.
-            // Cada etiqueta: { texto, clases (colores), alterna (¿al hacer clic marca "preparando final"?) }
+            // Cada etiqueta: { texto, clases (colores), alterna (Al hacer clic marca "preparando final") }
             const etiquetasDe = (s, status) => {
                 const etiquetas = [];
                 const aplazos = countFailures(s);
+                // Tiene nota pero no se cumplen las correlativas: se avisa en rojo
+                if (status === 'inconsistente')
+                    etiquetas.push({ texto: 'No cumple las correlativas', clases: 'bg-danger text-on-accent border-danger-border' });
+
+                // La Tesis tiene un recorrido corto: habilitada → en curso → completada
+                // (sin cursada, notas, aplazos ni "preparando final")
+                if (s.esTesis) {
+                    if (status === 'habilitada')
+                        etiquetas.push({ texto: 'Habilitada', clases: 'bg-surface-alt text-accent border-info-border', icono: 'libro' });
+                    if (status === 'enCurso')
+                        etiquetas.push({ texto: 'En curso', clases: 'bg-info text-on-accent border-info-border', icono: 'mas' });
+                    if (aplazos > 0 && !isApproved(s))
+                        etiquetas.push({ texto: getAplazoLabel(aplazos), clases: 'bg-warning text-on-accent border-warning-border' });
+                    if (status === 'rendida')
+                        etiquetas.push({ texto: TEXTO_TESIS_COMPLETA, clases: 'bg-success text-on-accent border-success-border' });
+                    return etiquetas;
+                }
 
                 if (s.isOptativa)
                     etiquetas.push({ texto: `Optativa (${s.pts} pts)`, clases: 'bg-accent-soft text-accent-strong border-info-border' });
@@ -648,10 +892,10 @@
                 if (aplazos > 0 && !isApproved(s))
                     etiquetas.push({ texto: getAplazoLabel(aplazos), clases: 'bg-warning text-on-accent border-warning-border', alterna: true });
 
-                if (s.enCurso)
+                if (status === 'enCurso')
                     etiquetas.push({ texto: 'En curso', clases: 'bg-info text-on-accent border-info-border', icono: 'mas' });
 
-                if (s.preparandoFinal)
+                if (s.preparandoFinal && !isApproved(s))
                     etiquetas.push({ texto: 'Preparando final', clases: 'bg-final text-on-accent border-final-border', icono: 'reloj', alterna: true });
 
                 return etiquetas;
@@ -667,8 +911,6 @@
             };
             /* ============================================================
             VISTA PREVIA TEMPORAL
-            Lo que sigue es solo para ir viendo el resultado. Se va a
-            reemplazar bloque por bloque (tabla, modal, estadísticas...).
             ============================================================ */
     
             // Materias de ejemplo, una por cada color de la paleta
@@ -680,35 +922,16 @@
                 crearMateria('0', 'Por caducar', 0, [], { cursada: true, fecha: enUnMes }),
                 crearMateria('0', 'En curso', 0, [], { enCurso: true }),
                 crearMateria('0', 'Preparando final', 0, [], { preparandoFinal: true }),
-                crearMateria('0', 'Lista para rendir', 0, [], { cursada: true, fecha: enUnAnio }),
+                crearMateria('0', 'Cursada aprobada', 0, [], { cursada: true }),
                 crearMateria('0', 'Habilitada', 0),
                 crearMateria('0', 'Bloqueada', 0, ['999']), // '999' no existe → nunca se cumple
+                crearMateria('0', 'Inconsistente', 0, ['999'], { notas: ['7']}) // '999'no existe y sin embargo tiene nota
             ];
     
             function App() {
-                // const [subjects] = useState(INITIAL_SUBJECTS);   // (bloque E: se va a guardar en localStorage)
-                // const [darkMode, setDarkMode] = useState(false);
-    
-                // // Cada vez que cambia darkMode, agrega o saca la clase 'dark' de <html>
-                // useEffect(() => {
-                //     document.documentElement.classList.toggle('dark', darkMode);
-                // }, [darkMode]);
-    
-                // // Lista completa en orden: regulares, (optativas: bloque C), cierre de carrera.
-                // // Se separa por CÓDIGO, no por posición en el array.
-                // const regulares = subjects.filter(s => !CODIGOS_CIERRE.includes(s.cod));
-                // const cierre = subjects.filter(s => CODIGOS_CIERRE.includes(s.cod));
-                // const allSubjects = [...regulares, ...cierre];
-
-
                 /* ===== BLOQUE C (parte 2) — estado, guardado y acciones ===== */
 
                 // --- Estado ---
-                // useState(funcion) ejecuta la función una sola vez al abrir la página
-
-                    // const [subjects, setSubjects] = useState(cargarMaterias);
-                    // // Las versiones anteriores guardaban pts como texto: se convierte a número al leer
-                    // const [optativas, setOptativas] = useState(() => leerGuardado(CLAVES.optativas, []).map(o => ({ ...o, pts: parseFloat(o.pts) })));
                 const [subjects, setSubjects] = useState(() => completarMaterias(leerGuardado(CLAVES.materias, [])));
                 const [optativas, setOptativas] = useState(() => normalizarOptativas(leerGuardado(CLAVES.optativas, [])));
                 const [darkMode, setDarkMode] = useState(() => leerGuardado(CLAVES.oscuro, false));
@@ -755,7 +978,9 @@
                 // Cicla el estado: sin cursar → en curso → cursada → sin cursar
                 // Si la materia ya está aprobada, no hace nada.
                 const cycleStatus = (cod) => updateList(cod, s => {
-                    if (isApproved(s)) return s;
+                    // Tesis: solo alterna entre sin cursar y en curso (la nota la lleva a "¡Te recibiste!")
+                    if (s.esTesis) return isApproved(s) ? s : { ...s, enCurso: !s.enCurso };
+                    if (tieneNota(s)) return s; // con nota, el estado lo marca la nota
                     let enCurso = false;
                     let cursada = false;
                     if (!s.enCurso && !s.cursada) enCurso = true; // sin cursar → en curso
@@ -767,10 +992,13 @@
                 const updateNote = (cod, indice, valor) => {
                     if (!isValidNote(valor)) return; // ignora lo que no sea 0-10
                     updateList(cod, s => {
-                        const notas = [...s.notas];  // copia del array (no se modifica el original)
+                        let notas = [...s.notas];  // copia del array (no se modifica el original)
+                        // Si todas las notas quedaron vacías se vacía la lista: desaparecen el casillero extra y el botón "−"
+                        if (notas.every(n => n === '')) notas = [];
                         notas[indice] = valor;
                         const aprobada = notas.some(n => n !== '' && parseFloat(n) >= 4);
-                        return { ...s, notas, preparandoFinal: aprobada ? false : s.preparandoFinal };
+                        // Devuelve la materia con sus notas, desactiva el cartel "en curso" y desactiva "preparando final" si una nota está aprobada
+                        return { ...s, notas };
                     });
                 };
 
@@ -785,7 +1013,6 @@
                 // Borra la última nota
                 const removeLastNote = (cod) =>
                     updateList(cod, s => ({ ...s, notas: s.notas.slice(0, -1) }));
-                // Hasta acá reemplaza al primer bloque de la prueba, lo comentado justo debajo de App //
                 
                 /* ===== BLOQUE D (parte 2) — modal: estado y funciones ===== */
 
@@ -806,9 +1033,14 @@
                 const permiteAnual = puntosSinActual + 1 <= MAX_PUNTOS_OPTATIVAS;
 
                 // Qué campos se pueden editar: optativas y las que requieren configuración (Seminario, Tesis)
-                const puedeEditarNombre = modalAbierto && (form.isOptativa || form.requiereConfiguracion);
-                const puedeAgregarNota = modalAbierto && !isApproved(form) && form.notas.length < MAX_NOTAS
+                const puedeEditarNombre = modalAbierto && (form.isOptativa || form.requiereConfiguracion || form.esTesis);
+                // ¿Las notas del modal están bloqueadas? Misma regla que el casillero de la tabla:
+                // no se cargan notas si no se puede rendir, salvo que la materia ya esté aprobada (para poder corregirla).
+                const notasBloqueadas = modalAbierto && !isApproved(form) && !puedeRendir(form, allSubjects);
+                const puedeAgregarNota = modalAbierto && !notasBloqueadas && !isApproved(form) && form.notas.length < MAX_NOTAS
                                         && form.notas[form.notas.length - 1] !== '';
+                // const puedeAgregarNota = modalAbierto && !isApproved(form) && form.notas.length < MAX_NOTAS
+                                        // && form.notas[form.notas.length - 1] !== '';
 
                 // Bloquea el scroll de la página mientras el modal está abierto
                 useEffect(() => {
@@ -829,7 +1061,7 @@
                         : [...form.correlativas, cod]);              // no estaba: la agrega
 
                 const updateModalNote = (indice, valor) => {
-                    if (!isValidNote(valor)) return;
+                    if (notasBloqueadas || !isValidNote(valor)) return;
                     const notas = [...form.notas];
                     notas[indice] = valor;
                     // Si la última nota es un aplazo, se agrega solo el casillero del próximo intento
@@ -877,9 +1109,9 @@
                         cod: form.cod.trim(),
                         materia: form.materia.trim(),
                         // Si ya aprobó, deja de estar "preparando final"
-                        preparandoFinal: isApproved(form) ? false : form.preparandoFinal,
+                        // preparandoFinal: isApproved(form) ? false : form.preparandoFinal,
                     };
-                    // CORRECCIÓN DEL BUG: al guardar Seminario o Tesis quedan configurados,
+                    // Al guardar Seminario o Tesis quedan configurados,
                     // y desde ahí se pueden marcar como cursados como cualquier otra materia.
                     if (guardada.requiereConfiguracion) guardada.configurado = true;
 
@@ -898,6 +1130,7 @@
                     setOptativas(prev => prev.filter(o => o.cod !== cod));
                     reemplazarCorrelativa(cod, null); // sin esto, otras materias quedarían bloqueadas para siempre
                 };
+
                 /* ===== BLOQUE E (parte 2) — nombre, estadísticas, menú y archivos ===== */
 
                 // --- Nombre del estudiante ---
@@ -931,11 +1164,11 @@
                 };
 
                 const exportCSV = () => {
-                    const encabezado = ['Código', 'Materia', 'Estado', 'Correlativas', 'Vencimiento', 'Notas'];
+                    const encabezado = ['Código', 'Materia', 'Estado', 'Correlativas', 'Fecha', 'Notas'];
                     const filas = allSubjects.map(s => [
                         s.cod,
                         csvTexto(s.materia),
-                        csvTexto(ETIQUETAS_ESTADO[checkStatus(s, allSubjects)]),
+                        csvTexto(etiquetaDeEstado(s, checkStatus(s, allSubjects))),
                         csvTexto(s.correlativas.join(', ')),
                         s.fecha || '-',
                         csvTexto(s.notas.join('; ')),
@@ -966,6 +1199,27 @@
                     lector.readAsText(archivo);
                 };
 
+                /* ===== FESTEJO: se dispara cuando la Tesis pasa de "no aprobada" a "aprobada" ===== */
+                const [festejo, setFestejo] = useState(false);
+                const tesis = subjects.find(s => s.esTesis);
+                const tesisAprobada = tesis !== undefined && isApproved(tesis);
+
+                // useRef guarda un valor que NO provoca que la pantalla se redibuje.
+                // Acá guarda si la Tesis ya estaba aprobada antes del último cambio.
+                // Empieza con el valor actual, así que si la página se abre con la Tesis ya aprobada, no festeja.
+                const tesisEstabaAprobada = useRef(tesisAprobada);
+                useEffect(() => {
+                    if (tesisAprobada && !tesisEstabaAprobada.current) setFestejo(true);
+                    tesisEstabaAprobada.current = tesisAprobada;
+                }, [tesisAprobada]);
+
+                // El festejo se cierra solo a los 8 segundos (o antes, con un clic)
+                useEffect(() => {
+                    if (!festejo) return;
+                    const temporizador = setTimeout(() => setFestejo(false), 8000);
+                    return () => clearTimeout(temporizador); // si se cierra antes, se cancela el temporizador
+                }, [festejo]);
+
                 /* ===== BLOQUE F1 (parte 2) — dibujo de la tabla ===== */
 
                 // Dibuja UNA fila (una materia).
@@ -974,12 +1228,14 @@
                     const status = checkStatus(s, allSubjects);
                     // Datos de esta fila que se usan en las celdas de estado y notas
                     const aprobada = isApproved(s);
-                    const habilitada = estaHabilitada(s, allSubjects);
+                    // const habilitada = estaHabilitada(s, allSubjects); // Se puede cursar?
+                    const rendible = puedeRendir(s, allSubjects); // ¿se puede cargar la nota del final?
                     const icono = iconoEstado(s, status);
+                    const bloqueadaTesis = s.esTesis && status === 'bloqueada'; // Tesis sin desbloquear
                     // Botones + y − de las notas
                     const ultimaNota = s.notas[s.notas.length - 1]; // undefined si no hay notas
                     const puedeAgregarNota = !aprobada && ultimaNota !== undefined && ultimaNota !== '' && parseFloat(ultimaNota) < 4;
-                    const puedeQuitarNota = !aprobada && ultimaNota === '';
+                    const puedeQuitarNota = !aprobada && s.notas.length > 1 && ultimaNota === '';
 
                     return (
                         <tr key={s.cod} className={`${getRowStyle(status, s)} border-b`}>
@@ -991,7 +1247,7 @@
                             <td className="p-4 no-print text-center">
                                 <button onClick={() => cycleStatus(s.cod)}
                                         disabled={status === 'bloqueada'}
-                                        title={ayudaBotonEstado(s, status)}
+                                        title={ayudaBotonEstado(s, status, allSubjects)}
                                         className={`flex items-center justify-center w-10 h-10 rounded-xl border-2 border-strong bg-surface/80 shadow-sm
                                                     enabled:hover:border-accent disabled:opacity-20 ${icono.color}`}>
                                     <Icono nombre={icono.nombre} tam={18} />
@@ -1000,7 +1256,7 @@
 
                             {/* Materia: nombre, enlace y etiquetas */}
                             <td className="p-4">
-                                <div className="flex flex-col">
+                                <div className="fila-materia flex flex-col">
                                     <div className="flex items-center gap-2">
                                         <span className="font-bold text-sm leading-tight">{s.materia}</span>
                                         {s.link && (
@@ -1008,7 +1264,7 @@
                                             className="no-print text-accent hover:text-accent-strong"><Icono nombre="enlace" tam={14} /></a>
                                         )}
                                     </div>
-                                    <div className="flex flex-wrap gap-1 mt-1.5">
+                                    <div className="fila-etiquetas flex flex-wrap gap-1 mt-1.5">
                                         {etiquetasDe(s, status).map(e => (
                                             <Etiqueta key={e.texto} texto={e.texto} clases={e.clases} icono={e.icono}
                                                     onClick={e.alterna ? () => togglePreparando(s.cod) : undefined} />
@@ -1024,7 +1280,8 @@
                                         const requerida = allSubjects.find(x => x.cod === cod);
                                         return (
                                             <span key={cod}
-                                                className={`px-1.5 py-0.5 rounded text-[9px] font-black ${colorCorrelativa(requerida)}`}>
+                                                title={requerida ? requerida.materia : `${cod} (no existe)`}
+                                                className={`pill-correlativa px-1.5 py-0.5 rounded text-[9px] cursor-default font-black ${colorCorrelativa(requerida)}`}>
                                                 {cod}
                                             </span>
                                         );
@@ -1032,24 +1289,26 @@
                                 </div>
                             </td>
 
-                            {/* Vencimiento de la cursada. En pantalla es un selector; al imprimir, texto */}
-                            <td className="p-4">
-                                <input type="date" value={s.fecha} title="Fecha en que vence la cursada"
+                            {/* Vencimiento de la cursada/Fecha de aprobación. En pantalla es un selector; al imprimir, texto */}
+                            <td className="p-4 text-center">
+                                    <input type="date" value={s.fecha} title="Vencimiento/Aprobación"
                                     onChange={e => handleUpdate(s.cod, 'fecha', e.target.value)}
-                                    className="bg-transparent text-xs text-ink outline-none no-print" />
-                                <span className="hidden print:inline text-xs font-bold">{s.fecha}</span>
+                                    disabled={!estaCursada(s)}
+                                    className="bg-transparent text-xs text-ink cursor-pointer outline-none no-print disabled: cursor-default" />
+                                <span className="hidden print:inline text-xs font-bold">{formatearFecha(s.fecha)}</span>
                             </td>
 
                             {/* Notas: últimas 3, más los botones para agregar o quitar un intento */}
                             <td className="p-4">
-                                <div className="flex items-center gap-1 justify-center">
+                                <div className="flex items-center gap-1 justify-center"
+                                title={!aprobada && !rendible ? motivoBloqueo(s, allSubjects, false) : ''}>
                                     {notasVisibles(s).map(({ valor, indice }) => (
                                         <input key={indice} type="number" value={valor} placeholder="-"
                                             {...bloquearCambioAccidental}
                                             onChange={e => updateNote(s.cod, indice, e.target.value)}
-                                            disabled={!aprobada && !habilitada}
+                                            disabled={!aprobada && !rendible}
                                             className="w-9 py-1 text-center text-sm font-black rounded border border-strong
-                                                        bg-surface/70 text-ink placeholder:text-faint disabled:opacity-20" />
+                                                        bg-surface/70 text-ink placeholder:text-faint disabled:opacity-20 disabled:pointer-events-none" />
                                     ))}
                                     <div className="flex flex-col gap-0.5 no-print">
                                         {puedeAgregarNota && (
@@ -1071,7 +1330,9 @@
                             {/* Acciones: editar y, solo en optativas, borrar */}
                             <td className="p-4 no-print text-right whitespace-nowrap">
                                 <div className="flex gap-3 justify-end">
-                                    <button onClick={() => openEditItem(s)} title="Configurar" className="text-faint hover:text-accent">
+                                    <button onClick={() => openEditItem(s)} disabled={bloqueadaTesis}
+                                            title={bloqueadaTesis ? ayudaBotonEstado(s, status, allSubjects) : 'Configurar'}
+                                            className="text-faint hover:text-accent disabled:opacity-30 disabled:hover:text-faint">
                                         <Icono nombre="editar" />
                                     </button>
                                     {s.isOptativa && (
@@ -1109,7 +1370,8 @@
                     </div>
                 );
                 return (
-                    <div className="max-w-6xl mx-auto bg-surface border border-subtle rounded-xl shadow-sm overflow-hidden">
+                    <div className="max-w-6xl mx-auto bg-surface border border-subtle rounded-xl shadow-sm overflow-hidden"
+                        style={{ '--pdf-fuente': `${fuentePdf(allSubjects.length)}px` }}>
     
                         {/* Encabezado (barra de marca: colores fijos, no cambia con el tema) */}
                         <div className="print-header-layout bg-brand text-white p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -1181,10 +1443,10 @@
                             </div>
                         </div>
     
-                        <div className="p-4 md:p-6 space-y-6">
+                        <div className="p-0 print-body">
     
                             {/* Muestras de la paleta */}
-                            <div>
+                            <div className="p-4 no-print">
                                 <h2 className="text-sm font-bold text-muted mb-2">Paleta de estados</h2>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                                     {MUESTRAS.map(m => (
@@ -1198,6 +1460,21 @@
                             
                             {renderTabla()}
                         </div>
+
+                        {/* Pie de página */}
+                        <div className="hidden print:flex print-footer">
+                            <a href={URL_APP} className="print-footer-link">{URL_APP.replace(/^https?:\/\//, '')}</a>
+                            <span className="ml-auto">Fecha de impresión: {formatearFecha(new Date(), 'largo')}</span>
+                        </div>
+                        <footer className="no-print text-center text-[11px] text-faint py-4">
+                            Plan interactivo no oficial · Código abierto bajo{' '}
+                            <a href="https://github.com/tu-usuario/tu-repo/blob/main/LICENSE" target="_blank" rel="noreferrer" className="underline hover:text-accent">
+                                Licencia MIT
+                            </a>
+                        </footer>
+
+                        {festejo && <Festejo nombre={userName} onCerrar={() => setFestejo(false)} />}
+
                         {form && (
                             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 no-print"
                                 onMouseDown={e => { if (e.target === e.currentTarget) closeModal(); }}>
@@ -1272,19 +1549,18 @@
                                         {/* Historial de notas */}
                                         <div className="bg-surface-alt p-4 rounded-xl border border-subtle">
                                             <label className={ETIQUETA + ' text-center'}>Historial de notas</label>
+                                            {notasBloqueadas && (<p className="text-[10px] text-muted text-center mb-3">{motivoBloqueo(form, allSubjects, false)}</p>)}
                                             <div className="grid grid-cols-4 gap-3">
                                                 {form.notas.map((nota, i) => (
                                                     <div key={i} className="flex flex-col items-center group relative">
                                                         <input type="number" min="0" max="10" value={nota}
+                                                            {...bloquearCambioAccidental}
                                                             onChange={e => updateModalNote(i, e.target.value)}
+                                                            disabled={notasBloqueadas}
                                                             className={CAMPO + ' text-center font-black'} />
                                                         <span className="text-[10px] text-faint mt-1">{i + 1}º intento</span>
                                                         {/* Botón para quitar un casillero vacío (aparece al pasar el mouse) */}
                                                         {nota === '' && form.notas.length > 1 && (
-                                                            // <button onClick={() => removeModalNote(i)}
-                                                            //         className="absolute -top-2 -right-2 bg-urgent text-on-accent rounded-full w-4 h-4 text-[10px] leading-4 opacity-0 group-hover:opacity-100">
-                                                            //     ✕
-                                                            // </button>
                                                             <button onClick={() => removeModalNote(i)}
                                                                 className="absolute -top-2 -right-2 flex items-center justify-center bg-urgent text-on-accent rounded-full w-4 h-4 opacity-0 group-hover:opacity-100">
                                                                 <Icono nombre="menos" tam={10} grosor={3} />
@@ -1293,10 +1569,6 @@
                                                     </div>
                                                 ))}
                                                 {puedeAgregarNota && (
-                                                    // <button onClick={addModalNote}
-                                                    //         className="border-2 border-dashed border-strong rounded text-faint hover:text-accent hover:border-accent h-[38px]">
-                                                    //     +
-                                                    // </button>
                                                     <button onClick={addModalNote}
                                                         className="flex items-center justify-center border-2 border-dashed border-strong rounded text-faint hover:text-accent hover:border-accent h-[38px]">
                                                         <Icono nombre="mas" tam={16} />
