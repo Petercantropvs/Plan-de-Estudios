@@ -325,7 +325,7 @@
                 cursada         ¿ya cursó?
                 enCurso         ¿está cursando ahora?
                 preparandoFinal ¿está preparando el final?
-                link            enlace opcional
+                links           enlaces (opcional)
             Campos extra (solo Seminario y Tesis):
                 requiereConfiguracion  true = el usuario debe ponerle nombre y correlativas
                 configurado            false hasta que se guarde desde el modal de edición
@@ -335,7 +335,7 @@
             const crearMateria = (cod, materia, anio, correlativas = [], extra = {}) => ({
                 cod, materia, anio, correlativas,
                 notas: [], fecha: '', pts: 0,
-                cursada: false, enCurso: false, preparandoFinal: false, link: '',
+                cursada: false, enCurso: false, preparandoFinal: false, links: [],
                 ...extra, // si hay campos extra, pisan o se suman a los de arriba
             });
     
@@ -570,9 +570,11 @@
 
                 const materia = {
                     ...inicial, ...guardada,
+                    links: normalizarLinks(guardada),
                     // Campos que define el plan, no el usuario: siempre se toman de INITIAL_SUBJECTS
                     anio: inicial.anio, esTesis: inicial.esTesis, requiereConfiguracion: inicial.requiereConfiguracion,
                 };
+                delete materia.link;
                 // MIGRACIÓN: los datos de versiones anteriores no traen "configurado" (o lo traen en false).
                 // Si el Seminario ya tiene datos propios, se lo considera configurado.
                 if (inicial.requiereConfiguracion) {
@@ -582,12 +584,21 @@
             });
 
             // Las versiones anteriores guardaban pts como texto: se convierte a número
-            const normalizarOptativas = (lista) => lista.map(o => ({ ...o, pts: parseFloat(o.pts) }));
+            const normalizarOptativas = (lista) => lista.map(o => {
+                const { link, ...resto } = o;
+                return { ...resto, pts: parseFloat(o.pts), links: normalizarLinks(o) };
+            });
+            // Las versiones anteriores guardaban un único link, esto los convierte a lista
+            const normalizarLinks = (m) => {
+                if (Array.isArray(m.links)) return m.links.filter(Boolean);
+                return m.link ? [m.link] : [];
+            };
 
             /* ============================================================
             BLOQUE D (parte 1) — constantes del modal
             ============================================================ */
 
+            const MAX_LINKS = 4;
             const MAX_PUNTOS_OPTATIVAS = 5;
 
             // Una optativa nueva, vacía. Lleva isOptativa:true para que el resto del código
@@ -1063,8 +1074,11 @@
                 }, [modalAbierto]);
 
                 // --- Abrir y cerrar ---
-                const openAddOptativa = () => { setForm(crearOptativa()); setCodOriginal(null); };
-                const openEditItem = (materia) => { setForm({ ...materia }); setCodOriginal(materia.cod); };
+                const openAddOptativa = () => { setForm(crearOptativa()); links:[''] ; setCodOriginal(null); };
+                const openEditItem = (materia) => {
+                    const links = materia.links?.length > 0 ? [...materia.links] : ['']; 
+                    setForm({ ...materia, links }); setCodOriginal(materia.cod); 
+                };
                 const closeModal = () => setForm(null);
 
                 // --- Editar el borrador ---
@@ -1090,6 +1104,21 @@
                 const removeModalNote = (indice) => {
                     const notas = form.notas.filter((_, i) => i !== indice);
                     updateForm('notas', notas.length > 0 ? notas : ['']); // siempre queda al menos un casillero
+                };
+
+                const updateModalLink = (indice, valor) => {
+                    const links = [...form.links];
+                    links[indice] = valor;
+                    updateForm('links', links);
+                };
+
+                const addModalLink = () => {
+                    if (form.links.length < MAX_LINKS) updateForm('links', [...form.links, '']);
+                };
+
+                const removeModalLink = (indice) => {
+                    const links = form.links.filter((_, i) => i !== indice);
+                    updateForm('links', links.length > 0 ? links : ['']);
                 };
 
                 // --- Correlativas que mencionan un código que cambió o se borró ---
@@ -1123,8 +1152,7 @@
                         ...form,
                         cod: form.cod.trim(),
                         materia: form.materia.trim(),
-                        // Si ya aprobó, deja de estar "preparando final"
-                        // preparandoFinal: isApproved(form) ? false : form.preparandoFinal,
+                        links: form.links.map(l => l.trim()).filter(Boolean).slice(0, MAX_LINKS),
                     };
                     // Al guardar Seminario o Tesis quedan configurados,
                     // y desde ahí se pueden marcar como cursados como cualquier otra materia.
@@ -1274,9 +1302,15 @@
                                 <div className="fila-materia flex flex-col">
                                     <div className="flex items-center gap-2">
                                         <span className="font-bold text-sm leading-tight">{s.materia}</span>
-                                        {s.link && (
-                                            <a href={urlCompleta(s.link)} target="_blank" rel="noreferrer" title="Abrir enlace"
-                                            className="no-print text-accent hover:text-accent-strong"><Icono nombre="enlace" tam={14} /></a>
+                                        {s.links.length > 0 && (
+                                            <div className="no-print flex items-center gap-1.5 shrink-0">
+                                                {s.links.map((link, i) => (
+                                                    <a key={i} href={urlCompleta(link)} target="_blank" rel="noreferrer" title={link}
+                                                        className="text-accent hover:text-accent-strong">
+                                                        <Icono nombre="enlace" tam={14} />
+                                                    </a>
+                                                ))}
+                                            </div>
                                         )}
                                     </div>
                                     <div className="fila-etiquetas flex flex-wrap gap-1 mt-1.5">
@@ -1532,8 +1566,8 @@
                                                 className={CAMPO + ' font-bold'} />
                                         </div>
 
-                                        {/* Correlativas (solo optativas, Seminario y Tesis) */}
-                                        {puedeEditarNombre && (
+                                        {/* Correlativas (solo optativas y Seminario) */}
+                                        {puedeEditarNombre && !form.esTesis && (
                                             <div>
                                                 <label className={ETIQUETA}>Correlativas</label>
                                                 <div className="flex flex-wrap gap-2 mb-2">
@@ -1554,11 +1588,31 @@
                                             </div>
                                         )}
 
-                                        {/* Enlace */}
+                                        {/* Enlaces */}
                                         <div>
-                                            <label className={ETIQUETA}>Enlace</label>
-                                            <input value={form.link} onChange={e => updateForm('link', e.target.value)}
-                                                placeholder="classroom.google.com" className={CAMPO} />
+                                            <label className={ETIQUETA}>Enlaces</label>
+                                            <div className="space-y-2">
+                                                {form.links.map((link, i) => (
+                                                    <div key={i} className="flex items-center gap-2">
+                                                        <input value={link}
+                                                            onChange={e => updateModalLink(i, e.target.value)}
+                                                            placeholder="classroom.google.com"
+                                                            className={CAMPO} />
+                                                        {(form.links.length > 1 || link !== '') && (
+                                                            <button onClick={() => removeModalLink(i)} title="Quitar enlace"
+                                                                className="text-faint hover:text-urgent p-1">
+                                                                <Icono nombre="papelera" tam={15} />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                                {form.links.length < MAX_LINKS && form.links[form.links.length - 1]?.trim() !== '' && (
+                                                    <button onClick={addModalLink}
+                                                        className="flex items-center gap-1 text-xs font-bold text-accent hover:text-accent-strong">
+                                                        <Icono nombre="mas" tam={12} grosor={3} /> Agregar otro enlace
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {/* Historial de notas */}
