@@ -604,8 +604,13 @@
             BLOQUE E (parte 1) — estadísticas, archivos y caja de estadística
             ============================================================ */
 
-            // Unidades del plan: 24 materias fijas + 10 optativas cuatrimestrales (5 puntos × 2)
-            const UNIDADES_TOTALES = INITIAL_SUBJECTS.length + MAX_PUNTOS_OPTATIVAS * 2;
+            // Esquema de 26 ítems del plan: cada ítem vale lo mismo (1/26 = 3.85% del avance).
+            //   22 obligatorias + Seminario + Tesis      → 1 ítem cada una
+            //   Optativas de 4to año (bloque completo)   → 1 ítem, se completa con PUNTOS_BLOQUE_4TO puntos
+            //   Optativas de 5to año (bloque completo)   → 1 ítem, se completa con PUNTOS_BLOQUE_5TO puntos
+            const ITEMS_TOTALES = 26;
+            const PUNTOS_BLOQUE_4TO = 3;                                        // cada medio punto vale 1/6 de ítem (0.64%)
+            const PUNTOS_BLOQUE_5TO = MAX_PUNTOS_OPTATIVAS - PUNTOS_BLOQUE_4TO; // = 2: cada medio punto vale 1/4 de ítem (0.96%)
 
             // Promedio de una lista de números (0 si la lista está vacía)
             const promedio = (numeros) =>
@@ -617,8 +622,21 @@
             //   promConAplazos promedio de TODAS las notas cargadas, aplazos incluidos
             const calcularStats = (subjects, optativas, todas) => {
                 const aprobadasBase = subjects.filter(isApproved).length;
-                const puntosOptativasAprobadas = puntosAprobados(optativas);
-                const avance = ((aprobadasBase + puntosOptativasAprobadas * 2) / UNIDADES_TOTALES) * 100;
+                // Puntos de optativas aprobadas en cada bloque (4to y 5to), según el orden de la tabla
+                const grupos = agruparPorAnio(todas);
+                const puntosAprobadosEnAnio = (anio) => {
+                    const grupo = grupos.find(g => g.anio === anio);
+                    return grupo ? puntosAprobados(grupo.materias.filter(m => m.isOptativa)) : 0;
+                };
+                // Los puntos de 4to que no entran en su bloque (por ejemplo, una optativa anual que lo desborda)
+                // pasan a contar para el bloque de 5to, así el máximo de optativas siempre llega a 2 ítems
+                const exceso4to = Math.max(0, puntosAprobadosEnAnio(4) - PUNTOS_BLOQUE_4TO);
+                const puntos5to = puntosAprobadosEnAnio(5) + exceso4to;
+                // Cada bloque aporta una fracción de ítem; Math.min impide pasarse de 1 ítem por bloque
+                const items = aprobadasBase
+                    + Math.min(puntosAprobadosEnAnio(4), PUNTOS_BLOQUE_4TO) / PUNTOS_BLOQUE_4TO
+                    + Math.min(puntos5to, PUNTOS_BLOQUE_5TO) / PUNTOS_BLOQUE_5TO;
+                const avance = (items / ITEMS_TOTALES) * 100;
 
                 // Para cada materia aprobada, toma su primera nota >= 4
                 const notasDeAprobacion = todas.filter(isApproved)
@@ -688,9 +706,6 @@
                 { titulo: 'Notas',        clases: 'text-center' },
                 { titulo: '',             clases: 'no-print' }, // acciones
             ];
-
-            // Las optativas ocupan 4to año hasta acumular estos puntos; el resto va a 5to
-            const PUNTOS_OPTATIVAS_4TO_ANIO = 3;
             
             // Tamaño de letra del PDF según la cantidad de filas: con pocas filas la letra es más grande
             // para que la tabla llene la hoja (24 filas → 13px, 34 filas → 9px)
@@ -708,7 +723,7 @@
                 materias.forEach(s => {
                     let anio;
                     if (s.isOptativa) {
-                        anio = puntosAcumulados < PUNTOS_OPTATIVAS_4TO_ANIO ? 4 : 5;
+                        anio = puntosAcumulados < PUNTOS_BLOQUE_4TO ? 4 : 5;
                         puntosAcumulados += s.pts;
                     } else {
                         anio = s.anio;
@@ -1394,7 +1409,7 @@
                                 <div className="stat-group">
                                     <StatBox etiqueta="Optativas" valor={`${totalPuntos}/${MAX_PUNTOS_OPTATIVAS}`}
                                             color={totalPuntos >= MAX_PUNTOS_OPTATIVAS ? 'text-stat-good' : 'text-stat-warn'} />
-                                    <StatBox etiqueta="Avance" valor={`${stats.avance.toFixed(1)}%`} color={colorAvance(stats.avance)} />
+                                    <StatBox etiqueta="Avance" valor={`${stats.avance.toFixed(2)}%`} color={colorAvance(stats.avance)} />
                                 </div>
                             </div>
                         </div>
