@@ -57,6 +57,17 @@
                 grid-template-columns: repeat(2, 140px) !important;
                 gap: 10px !important;
             }
+            /* Compact print: try to fit everything in a single page */
+            @page { size: A4 landscape; margin: 10mm; }
+            html, body { height: 100%; }
+            body { font-size: 10px !important; }
+            .max-w-6xl { padding: 4px !important; }
+            table { font-size: 9px !important; border-collapse: collapse !important; }
+            th, td { padding: 4px !important; }
+            .print-stats-container { grid-template-columns: repeat(2, 120px) !important; gap: 6px !important; }
+            .bg-slate-800, .shadow-2xl, .shadow-lg, .shadow-sm { box-shadow: none !important; }
+            .no-print { display:none !important; }
+            header, footer, .print-header-layout { page-break-inside: avoid; }
         }
         /* --- Default behavior for smaller screens (below lg) --- */
         /* .print-header-layout will maintain its default alignment, not affecting its other children */
@@ -76,6 +87,34 @@
             flex: 0 0 auto;
         }
 
+        /* --- Theme palette variables ---
+           Define palette variables so switching colors for light/dark
+           is easy: change values below. Use utility classes to apply them.
+        */
+        :root {
+            --bg-surface: #ffffff;
+            --text-primary: #0f172a; /* slate-900 */
+            --accent-1: #2563eb; /* blue-600 */
+            --accent-2: #f97316; /* orange-500 */
+            --accent-3: #eab308; /* yellow-500 */
+            --muted-bg: #f1f5f9; /* slate-100 */
+        }
+        .dark :root, .dark {
+            --bg-surface: #0f172a;
+            --text-primary: #f8fafc; /* slate-100 */
+            --accent-1: #1e40af; /* blue-800 */
+            --accent-2: #c2410c; /* orange-700 */
+            --accent-3: #b45309; /* yellow-700 */
+            --muted-bg: #0b1220;
+        }
+
+        /* Utility classes that reference palette vars so it's easy to override */
+        .theme-surface { background-color: var(--bg-surface); }
+        .theme-text { color: var(--text-primary); }
+        .box-surface { background-color: var(--muted-bg); }
+        .bar-accent-1 { box-shadow: inset 6px 0 0 var(--accent-1); }
+        .bar-accent-2 { box-shadow: inset 6px 0 0 var(--accent-2); }
+        .bar-accent-3 { box-shadow: inset 6px 0 0 var(--accent-3); }
         /* --- Behavior for larger screens (lg breakpoint and above) --- */
         @media (min-width: 1024px) {
             /* Reset .print-stats-container's internal centering and margins */
@@ -140,38 +179,75 @@
         const IconSun = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>;
 
         const INITIAL_SUBJECTS = [
-            { cod: '711', materia: 'Análisis Matemático I (CE)', correlativas: [], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '713', materia: 'Álgebra (CE)', correlativas: [], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '714', materia: 'Astronomía General', correlativas: [], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '715', materia: 'Física General I (CE)', correlativas: [], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '716', materia: 'Física General II (CE)', correlativas: ['715'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '725', materia: 'Inglés I', correlativas: [], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '721', materia: 'Análisis Matemático II (CE)', correlativas: ['711', '713'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '722', materia: 'Álgebra Lineal (CE)', correlativas: ['713'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '723', materia: 'Física General III (CE)', correlativas: ['711', '716'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '724', materia: 'Computación', correlativas: ['711', '713'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '726', materia: 'Física Moderna', correlativas: ['721', '723'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '727', materia: 'Matemáticas Especiales I (CE)', correlativas: ['721'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '728', materia: 'Astronomía Esférica', correlativas: ['711', '713', '714', '715'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '738', materia: 'Inglés II', correlativas: ['725'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '731', materia: 'Matemáticas Especiales II (CE)', correlativas: ['727'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '732', materia: 'Astronomía Estelar', correlativas: ['714', '724', '726'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '733', materia: 'Análisis Numérico I', correlativas: ['721', '722', '724'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '735', materia: 'Mecánica Analítica', correlativas: ['721', '722', '723'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '734', materia: 'Mecánica Celeste I', correlativas: ['728', '735'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '736', materia: 'Estadística Aplicada', correlativas: ['721'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '737', materia: 'Sistemas Estelares', correlativas: ['732'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '739', materia: 'Elementos de Astrofísica Teórica', correlativas: ['732', '735'], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
-            { cod: '751', materia: 'Seminario', correlativas: [], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '', isEditable: true },
-            { cod: '753', materia: 'Tesis de Licenciatura', correlativas: [], notas: [], fecha: '', pts: 0, cursada: false, enCurso: false, preparandoFinal: false, link: '', isEditable: true },
+            { cod: '711', materia: 'Análisis Matemático I (CE)', correlativas: [], notas: [], fecha: '', pts: 0, anio: 1, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '713', materia: 'Álgebra (CE)', correlativas: [], notas: [], fecha: '', pts: 0, anio: 1, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '714', materia: 'Astronomía General', correlativas: [], notas: [], fecha: '', pts: 0, anio: 1, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '715', materia: 'Física General I (CE)', correlativas: [], notas: [], fecha: '', pts: 0, anio: 1, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '716', materia: 'Física General II (CE)', correlativas: ['715'], notas: [], fecha: '', pts: 0, anio: 1, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '725', materia: 'Inglés I', correlativas: [], notas: [], fecha: '', pts: 0, anio: 2, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '721', materia: 'Análisis Matemático II (CE)', correlativas: ['711', '713'], notas: [], fecha: '', pts: 0, anio: 2, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '722', materia: 'Álgebra Lineal (CE)', correlativas: ['713'], notas: [], fecha: '', pts: 0, anio: 2, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '723', materia: 'Física General III (CE)', correlativas: ['711', '716'], notas: [], fecha: '', pts: 0, anio: 2, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '724', materia: 'Computación', correlativas: ['711', '713'], notas: [], fecha: '', pts: 0, anio: 2, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '726', materia: 'Física Moderna', correlativas: ['721', '723'], notas: [], fecha: '', pts: 0, anio: 2, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '727', materia: 'Matemáticas Especiales I (CE)', correlativas: ['721'], notas: [], fecha: '', pts: 0, anio: 2, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '728', materia: 'Astronomía Esférica', correlativas: ['711', '713', '714', '715'], notas: [], fecha: '', pts: 0, anio: 2, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '738', materia: 'Inglés II', correlativas: ['725'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '731', materia: 'Matemáticas Especiales II (CE)', correlativas: ['727'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '732', materia: 'Astronomía Estelar', correlativas: ['714', '724', '726'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '733', materia: 'Análisis Numérico I', correlativas: ['721', '722', '724'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '735', materia: 'Mecánica Analítica', correlativas: ['721', '722', '723'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '734', materia: 'Mecánica Celeste I', correlativas: ['728', '735'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '736', materia: 'Estadística Aplicada', correlativas: ['721'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '737', materia: 'Sistemas Estelares', correlativas: ['732'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '739', materia: 'Elementos de Astrofísica Teórica', correlativas: ['732', '735'], notas: [], fecha: '', pts: 0, anio: 3, cursada: false, enCurso: false, preparandoFinal: false, link: '' },
+            { cod: '751', materia: 'Seminario', correlativas: [], notas: [], fecha: '', pts: 0, anio: 5, cursada: false, enCurso: false, preparandoFinal: false, link: '', isEditable: true },
+            { cod: '753', materia: 'Tesis de Licenciatura', correlativas: [], notas: [], fecha: '', pts: 0, anio: 5, cursada: false, enCurso: false, preparandoFinal: false, link: '', isEditable: true },
         ];
 
         const App = () => {
             // --- UTILIDADES ---
-            const checkUrgency = (f) => { 
-                if (!f) return false; 
-                return (new Date(f) - new Date()) / (1000 * 60 * 60 * 24 * 30.44) < 6; 
-            };
+                const checkUrgency = (f) => { 
+                    if (!f) return false; 
+                    return (new Date(f) - new Date()) / (1000 * 60 * 60 * 24 * 30.44) < 6; 
+                };
+
+                // --- Storage keys and migration helpers ---
+                const STORAGE_KEYS = { data: 'ast_data', opts: 'ast_opts', user: 'ast_user', dark: 'ast_dark' };
+
+                const loadJSON = (key) => {
+                    try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+                };
+
+                // If old versioned keys exist, migrate them to stable keys once
+                const migrateIfNeeded = () => {
+                    const oldData = loadJSON('ast_data_v34');
+                    const oldOpts = loadJSON('ast_opts_v34');
+                    const oldUser = localStorage.getItem('ast_user_v34');
+                    const oldDark = localStorage.getItem('ast_dark_v34');
+                    if (oldData && !localStorage.getItem(STORAGE_KEYS.data)) { localStorage.setItem(STORAGE_KEYS.data, JSON.stringify(oldData)); }
+                    if (oldOpts && !localStorage.getItem(STORAGE_KEYS.opts)) { localStorage.setItem(STORAGE_KEYS.opts, JSON.stringify(oldOpts)); }
+                    if (oldUser && !localStorage.getItem(STORAGE_KEYS.user)) { localStorage.setItem(STORAGE_KEYS.user, oldUser); }
+                    if (oldDark && !localStorage.getItem(STORAGE_KEYS.dark)) { localStorage.setItem(STORAGE_KEYS.dark, oldDark); }
+                };
+
+                // Small validator to avoid importing malformed JSON (basic shape check)
+                const validateSubject = (s) => {
+                    if (!s || typeof s.cod !== 'string' || !s.materia) return false;
+                    if (!Array.isArray(s.notas)) return false;
+                    if (!Array.isArray(s.correlativas)) return false;
+                    if (s.pts === undefined || s.pts === null || isNaN(parseFloat(s.pts))) return false;
+                    return true;
+                };
+
+                // Pure helper to decide if a subject is approved
+                const isApproved = (s) => (s && Array.isArray(s.notas)) ? s.notas.some(n => parseFloat(n) >= 4) : false;
+
+                // Helper to update the correct list based on listType
+                const updateList = (listType, updaterFn) => {
+                    if (listType === 'optativa') setOptativas(updaterFn);
+                    else setSubjects(updaterFn);
+                };
 
             const getAplazoLabel = (c) => {
                 if (c === 1) return "1er aplazo";
@@ -181,16 +257,19 @@
             };
 
             // --- ESTADOS ---
-            const [subjects, setSubjects] = useState(() => JSON.parse(localStorage.getItem('ast_data_v34')) || INITIAL_SUBJECTS);
-            const [optativas, setOptativas] = useState(() => JSON.parse(localStorage.getItem('ast_opts_v34')) || []);
-            const [userName, setUserName] = useState(() => localStorage.getItem('ast_user_v34') || '');
-            const [darkMode, setDarkMode] = useState(() => localStorage.getItem('ast_dark_v34') === 'true');
+            // Run one-time migration if old keys exist
+            migrateIfNeeded();
+            const [subjects, setSubjects] = useState(() => loadJSON(STORAGE_KEYS.data) || INITIAL_SUBJECTS);
+            const [optativas, setOptativas] = useState(() => loadJSON(STORAGE_KEYS.opts) || []);
+            const [userName, setUserName] = useState(() => localStorage.getItem(STORAGE_KEYS.user) || '');
+            const [darkMode, setDarkMode] = useState(() => localStorage.getItem(STORAGE_KEYS.dark) === 'true');
 
             // --- UI STATES ---
             const [showModal, setShowModal] = useState(false);
             const [modalType, setModalType] = useState('optativa'); 
             const [editingItem, setEditingItem] = useState(null);
-            const [newSubj, setNewSubj] = useState({ cod: '', materia: '', correlativas: [], pts: '0.5', link: '', notas: [""] });
+            // `pts` is a number now to avoid mixed types across the app
+            const [newSubj, setNewSubj] = useState({ cod: '', materia: '', correlativas: [], pts: 0.5, link: '', notas: [""] });
             const [showFileMenu, setShowFileMenu] = useState(false);
             
             const fileMenuRef = useRef(null);
@@ -198,10 +277,11 @@
 
             // --- EFECTOS ---
             useEffect(() => {
-                localStorage.setItem('ast_data_v34', JSON.stringify(subjects));
-                localStorage.setItem('ast_opts_v34', JSON.stringify(optativas));
-                localStorage.setItem('ast_user_v34', userName);
-                localStorage.setItem('ast_dark_v34', darkMode);
+                // Save to stable keys; values are stringified as needed
+                localStorage.setItem(STORAGE_KEYS.data, JSON.stringify(subjects));
+                localStorage.setItem(STORAGE_KEYS.opts, JSON.stringify(optativas));
+                localStorage.setItem(STORAGE_KEYS.user, userName);
+                localStorage.setItem(STORAGE_KEYS.dark, darkMode);
                 darkMode ? document.documentElement.classList.add('dark') : document.documentElement.classList.remove('dark');
             }, [subjects, optativas, userName, darkMode]);
 
@@ -215,10 +295,11 @@
             }, [showModal, showFileMenu]);
 
             // --- CÁLCULOS (MEMOS) ---
+            // Compose final list: keep final work (Seminario/Tesis) explicitly at the end
             const allSubjects = useMemo(() => { 
-                const base = [...subjects]; 
-                const last = base.splice(-2); 
-                return [...base, ...optativas, ...last]; 
+                const finals = subjects.filter(s => s.cod === '751' || s.cod === '753');
+                const base = subjects.filter(s => s.cod !== '751' && s.cod !== '753');
+                return [...base, ...optativas, ...finals];
             }, [subjects, optativas]);
 
             const totalOptPts = useMemo(() => optativas.reduce((acc, curr) => acc + parseFloat(curr.pts), 0), [optativas]);
@@ -229,13 +310,13 @@
             }, [totalOptPts, editingItem]);
 
             const stats = useMemo(() => {
-                const baseApproved = subjects.filter(s => s.notas.some(n => parseFloat(n) >= 4)).length;
-                const optApprovedPts = optativas.filter(s => s.notas.some(n => parseFloat(n) >= 4)).reduce((acc, s) => acc + parseFloat(s.pts), 0);
+                const baseApproved = subjects.filter(s => isApproved(s)).length;
+                const optApprovedPts = optativas.filter(s => isApproved(s)).reduce((acc, s) => acc + parseFloat(s.pts), 0);
                 // Avance real: Base 34 unidades (24 materias base + 10 slots de cuatrimestrales)
                 const unitsApproved = baseApproved + (optApprovedPts * 2);
                 const avance = ((unitsApproved / 34) * 100).toFixed(1);
 
-                const approvedFull = allSubjects.filter(s => s.notas.some(n => parseFloat(n) >= 4));
+                const approvedFull = allSubjects.filter(s => isApproved(s));
                 const sumaAprobadas = approvedFull.reduce((acc, s) => {
                     const n = s.notas.find(x => parseFloat(x) >= 4);
                     return acc + (n ? parseFloat(n) : 0);
@@ -251,28 +332,46 @@
 
             // --- MANEJADORES DE ESTADO ---
             const checkStatus = (s) => {
-                const approved = s.notas.some(n => parseFloat(n) >= 4);
+                // Use centralized isApproved check
+                const approved = isApproved(s);
                 if (approved) return 'rendida';
                 const urgent = s.cursada && checkUrgency(s.fecha);
                 if (urgent) return 'urgente';
                 if (s.cursada) return 'listaParaRendir';
                 if (s.enCurso) return 'enCurso';
-                if ((s.cod === '753' || s.cod === '751') && !s.isOptativa && (s.materia.includes('Seminario') || s.materia.includes('Tesis'))) return 'bloqueada';
+
+                // Special rules for Tesis (753): only enable when optativas sum 5 pts.
+                if (s.cod === '753') {
+                    if (totalOptPts < 5) return 'bloqueada';
+                    // when enabled, allow 'enCurso' state (handled above) or completion by note
+                    return 'habilitadaCursada';
+                }
+
                 const correlativasOk = (s.correlativas || []).every(c => {
                     const f = allSubjects.find(x => x.cod === c);
-                    return f && (f.cursada || f.notas.some(n => parseFloat(n) >= 4));
+                    return f && (f.cursada || isApproved(f));
                 });
                 return (correlativasOk || (s.correlativas || []).length === 0) ? 'habilitadaCursada' : 'bloqueada';
             };
 
+            // Choose color class for avance bar/text in a single place
+            const getAvanceColor = (avanceStr) => {
+                const avanceNum = parseFloat(avanceStr) || 0;
+                if (avanceNum === 0) return 'text-slate-500';
+                if (avanceNum < 30) return 'text-amber-400';
+                if (avanceNum < 60) return 'text-yellow-300';
+                if (avanceNum < 80) return 'text-blue-400';
+                return 'text-emerald-400';
+            };
+
             const getRowStyle = (status, s) => {
-                const approved = s.notas.some(n => parseFloat(n) >= 4);
+                const approved = isApproved(s);
                 const fails = s.notas.filter(n => n !== "" && parseFloat(n) < 4).length;
                 if (approved) return 'bg-emerald-200 dark:bg-emerald-900/40 border-emerald-300 dark:border-emerald-800';
-                if (fails > 0) return 'bg-yellow-100 dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-800 bar-yellow shadow-sm';
-                if (status === 'urgente') return 'bg-orange-200 dark:bg-orange-900/30 border-orange-300 dark:border-orange-800 bar-orange';
-                if (s.enCurso) return 'bg-blue-100 dark:bg-blue-900/20 border-blue-400 dark:border-blue-800 bar-blue shadow-sm';
-                if (s.preparandoFinal) return 'bg-blue-300 dark:bg-blue-800/60 border-blue-400 dark:border-blue-700 bar-blue shadow-sm';
+                if (fails > 0) return 'bg-yellow-100 dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-800 bar-accent-3 shadow-sm';
+                if (status === 'urgente') return 'bg-orange-200 dark:bg-orange-900/30 border-orange-300 dark:border-orange-800 bar-accent-2';
+                if (s.enCurso) return 'bg-blue-100 dark:bg-blue-900/20 border-blue-400 dark:border-blue-800 bar-accent-1 shadow-sm';
+                if (s.preparandoFinal) return 'bg-blue-300 dark:bg-blue-800/60 border-blue-400 dark:border-blue-700 bar-accent-1 shadow-sm';
                 if (status === 'listaParaRendir') return 'bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 shadow-sm';
                 if (status === 'habilitadaCursada') return 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800';
                 return 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 opacity-60';
@@ -292,17 +391,27 @@
                     }
                     return s;
                 });
-                listType === 'optativa' ? setOptativas(fn) : setSubjects(fn);
+                updateList(listType, fn);
             };
 
             const togglePreparando = (cod, listType) => {
+                // Prevent toggling "preparandoFinal" for thesis (753)
+                if (cod === '753') return;
                 const fn = prev => prev.map(s => s.cod === cod ? { ...s, preparandoFinal: !s.preparandoFinal } : s);
-                listType === 'optativa' ? setOptativas(fn) : setSubjects(fn);
+                updateList(listType, fn);
             };
 
             const cycleStatus = (cod, listType) => {
                 const subj = allSubjects.find(s => s.cod === cod);
-                if (subj.notas.some(n => parseFloat(n) >= 4)) return;
+                if (isApproved(subj)) return;
+
+                // Special rules for thesis (753): only toggle `enCurso`; do not pass to `cursada` or `preparandoFinal`.
+                if (cod === '753') {
+                    const fn = prev => prev.map(s => s.cod === cod ? { ...s, enCurso: !s.enCurso } : s);
+                    updateList(listType, fn);
+                    return;
+                }
+
                 const fn = prev => prev.map(s => {
                     if (s.cod === cod) {
                         let nextEnCurso = false, nextCursada = false;
@@ -312,12 +421,12 @@
                     }
                     return s;
                 });
-                listType === 'optativa' ? setOptativas(fn) : setSubjects(fn);
+                updateList(listType, fn);
             };
 
             const handleUpdate = (cod, field, value, listType) => {
                 const fn = prev => prev.map(s => s.cod === cod ? { ...s, [field]: value } : s);
-                listType === 'optativa' ? setOptativas(fn) : setSubjects(fn);
+                updateList(listType, fn);
             };
 
             const removeLastNote = (cod, listType) => {
@@ -327,12 +436,12 @@
                     }
                     return s;
                 });
-                listType === 'optativa' ? setOptativas(fn) : setSubjects(fn);
+                updateList(listType, fn);
             };
 
             const addNoteFieldTable = (cod, listType) => {
                 const fn = prev => prev.map(s => (s.cod === cod && s.notas.length < 10 && s.notas[s.notas.length-1] !== "") ? { ...s, notas: [...s.notas, ""] } : s);
-                listType === 'optativa' ? setOptativas(fn) : setSubjects(fn);
+                updateList(listType, fn);
             };
 
             // --- MANEJO DE ARCHIVOS ---
@@ -348,10 +457,17 @@
                 if (!file) return;
                 const reader = new FileReader();
                 reader.onload = (event) => {
-                    try {
-                        const data = JSON.parse(event.target.result);
-                        if (data.subjects && data.optativas) { setSubjects(data.subjects); setOptativas(data.optativas); setUserName(data.userName || ""); }
-                    } catch (err) { alert("Archivo JSON inválido"); }
+                        try {
+                            const data = JSON.parse(event.target.result);
+                            // Validate shape before accepting import
+                            if (!Array.isArray(data.subjects) || !Array.isArray(data.optativas)) throw new Error('Estructura inválida');
+                            const validSubjects = data.subjects.every(validateSubject) ? data.subjects.map(s => ({ ...s, pts: parseFloat(s.pts) })) : null;
+                            const validOpt = data.optativas.every(validateSubject) ? data.optativas.map(s => ({ ...s, pts: parseFloat(s.pts), isOptativa: true })) : null;
+                            if (!validSubjects || !validOpt) throw new Error('Datos de materias inválidos');
+                            setSubjects(validSubjects);
+                            setOptativas(validOpt);
+                            setUserName(data.userName || "");
+                        } catch (err) { alert("Archivo JSON inválido o incompleto: " + (err.message || '')); }
                 };
                 reader.readAsText(file);
                 e.target.value = "";
@@ -367,7 +483,7 @@
 
             // --- LÓGICA MODAL ---
             const resetModal = () => { setShowModal(false); setEditingItem(null); };
-            const openAddOptativa = () => { setModalType('optativa'); setEditingItem(null); setNewSubj({ cod: '', materia: '', correlativas: [], pts: '0.5', link: '', notas: [""] }); setShowModal(true); };
+            const openAddOptativa = () => { setModalType('optativa'); setEditingItem(null); setNewSubj({ cod: '', materia: '', correlativas: [], pts: 0.5, link: '', notas: [""] }); setShowModal(true); };
             const openEditItem = (item) => { setEditingItem(item); setNewSubj({ ...item }); setModalType(item.isOptativa ? 'optativa' : 'editar'); setShowModal(true); };
 
             useEffect(() => {
@@ -398,8 +514,9 @@
                 if (!newSubj.cod || !newSubj.materia) return;
                 const exists = allSubjects.some(s => s.cod === newSubj.cod && (!editingItem || editingItem.cod !== newSubj.cod));
                 if (exists) { alert("Código duplicado"); return; }
-                const approved = newSubj.notas.some(n => parseFloat(n) >= 4);
-                const finalObj = { ...newSubj, preparandoFinal: approved ? false : newSubj.preparandoFinal, isOptativa: modalType === 'optativa' || (editingItem && editingItem.isOptativa) };
+                const approved = isApproved(newSubj);
+                // Ensure pts is stored as a number
+                const finalObj = { ...newSubj, pts: parseFloat(newSubj.pts), preparandoFinal: approved ? false : newSubj.preparandoFinal, isOptativa: modalType === 'optativa' || (editingItem && editingItem.isOptativa) };
                 if (editingItem && editingItem.isOptativa) setOptativas(prev => prev.map(o => o.cod === editingItem.cod ? finalObj : o));
                 else if (modalType === 'optativa' && !editingItem) setOptativas([...optativas, finalObj]);
                 else setSubjects(prev => prev.map(s => s.cod === editingItem.cod ? finalObj : s));
@@ -410,21 +527,56 @@
             const YearDivider = ({ num }) => (<tr key={`y-${num}`} className="bg-slate-800 dark:bg-slate-900 text-white font-black uppercase tracking-widest text-[10px] text-center no-print"><td colSpan="8" className="p-2">{num}º Año</td></tr>);
 
             const renderTable = () => {
-                const rows = []; let optSum = 0, y5S = false;
-                allSubjects.forEach((s, index) => {
-                    if (index === 0) rows.push(<YearDivider key="d1" num={1} />);
-                    else if (allSubjects[index-1].cod === '716') rows.push(<YearDivider key="y2" num={2} />);
-                    else if (allSubjects[index-1].cod === '728') rows.push(<YearDivider key="y3" num={3} />);
-                    else if (allSubjects[index-1].cod === '739') rows.push(<YearDivider key="y4" num={4} />);
-                    if (s.isOptativa) { if (optSum >= 3.0 && !y5S) { rows.push(<YearDivider key="d5" num={5} />); y5S = true; } optSum += parseFloat(s.pts || 0.5); }
-                    if ((s.cod === '751' || s.cod === '753') && !y5S && !s.isOptativa) { rows.push(<YearDivider key="d5f" num={5} />); y5S = true; }
+                const rows = [];
+                let optSum = 0, y5S = false, y4S = false;
+                const baseCount = subjects.filter(s => s.cod !== '751' && s.cod !== '753').length;
+                let currentYear = 1; // track last printed year (ignore optativas for year breaks)
+                rows.push(<YearDivider key={`y-${currentYear}`} num={currentYear} />);
 
-                    const status = checkStatus(s), isUrgent = status === 'urgente', app = s.notas.some(n => parseFloat(n) >= 4), failuresCount = s.notas.filter(n => n !== "" && parseFloat(n) < 4).length;
-                    const canNoteInput = (s.correlativas || []).every(c => { const f = allSubjects.find(x => x.cod === c); return f && f.notas.some(n => parseFloat(n) >= 4); });
-                    const isGen = (s.cod === '751' && s.materia === 'Seminario') || (s.cod === '753' && s.materia === 'Tesis de Licenciatura');
+                allSubjects.forEach((s, index) => {
+                    // Year divider: print when we encounter the first subject of a new `anio` (skip optativas)
+                    // Require a valid numeric `anio` to avoid empty separators when `anio` is null/undefined.
+                    if (!s.isOptativa && typeof s.anio === 'number' && Number.isFinite(s.anio)) {
+                        if (currentYear !== s.anio) {
+                            rows.push(<YearDivider key={`y-${s.anio}`} num={s.anio} />);
+                            currentYear = s.anio;
+                        }
+                    }
+
+                    // If we've reached the boundary between base and optativas (index === baseCount),
+                    // ensure a 4º divider appears by default before the optativas/final block.
+                    if (index === baseCount && !y4S && !y5S && currentYear !== 4) {
+                        rows.push(<YearDivider key="d4-default" num={4} />);
+                        y4S = true; currentYear = 4;
+                    }
+
+                    // Optativa handling: before the first optativa insert a year divider
+                    // Decide 4º vs 5º depending on accumulated optSum (<3 -> 4º, >=3 -> 5º)
+                    if (s.isOptativa) {
+                        if (!y4S && currentYear < 4) { rows.push(<YearDivider key="d4" num={4} />); currentYear = 4; y4S = true; }
+                        else if (optSum >= 3.0 && !y5S) { rows.push(<YearDivider key="d5" num={5} />); currentYear = 5; y5S = true; }
+                        optSum += parseFloat(s.pts || 0.5);
+                    }
+
+                    // If finals (Seminario/Tesis) appear and 5º no fue añadido aún, asegúrate de marcar 5º
+                    // Avoid inserting a duplicate 5º divider if a numeric-year divider for 5 was already pushed above.
+                    if ((s.cod === '751' || s.cod === '753') && !y5S && !s.isOptativa) {
+                        if (currentYear !== 5) {
+                            rows.push(<YearDivider key="d5f" num={5} />);
+                        }
+                        y5S = true;
+                        currentYear = 5;
+                    }
+
+                    const status = checkStatus(s), isUrgent = status === 'urgente', app = isApproved(s), failuresCount = s.notas.filter(n => n !== "" && parseFloat(n) < 4).length;
+                    // For thesis (753) allow notes only when optativas completas (5 pts). For others, require correlativas.
+                    const isSeminario = s.cod === '751';
+                    const isTesis = s.cod === '753';
+                    const canNoteInput = isTesis ? (totalOptPts >= 5) : (s.correlativas || []).every(c => { const f = allSubjects.find(x => x.cod === c); return f && isApproved(f); });
                     const lastNote = s.notas.length > 0 ? (s.notas[s.notas.length-1] === "" ? null : parseFloat(s.notas[s.notas.length-1])) : null;
                     const displayNotas = s.notas.length > 3 ? s.notas.slice(-3) : (s.notas.length > 0 ? s.notas : [""]);
                     const canPrep = (status === 'listaParaRendir' || isUrgent || (failuresCount > 0 && !app));
+                    const inputDisabled = isTesis ? !canNoteInput : ((!app && !canNoteInput) || isSeminario);
 
                     rows.push(
                         <tr key={s.cod} className={`${getRowStyle(status, s)} border-b border-slate-200 dark:border-slate-800 transition-all relative hover:brightness-95`}>
@@ -457,7 +609,7 @@
                                 <div className="flex flex-wrap gap-1 justify-center">
                                     {(s.correlativas || []).map(c => {
                                         const f = allSubjects.find(x => x.cod === c);
-                                        const col = (f && f.notas.some(n => parseFloat(n) >= 4)) ? 'bg-emerald-600' : f?.cursada ? 'bg-sky-500' : 'bg-slate-300 dark:bg-slate-700';
+                                        const col = (f && isApproved(f)) ? 'bg-emerald-600' : f?.cursada ? 'bg-sky-500' : 'bg-slate-300 dark:bg-slate-700';
                                         return <span key={c} className={`px-1.5 py-0.5 rounded text-[9px] font-black text-white border border-transparent ${col}`}>{c}</span>;
                                     })}
                                 </div>
@@ -467,11 +619,11 @@
                                 <div className="flex items-center gap-1 justify-center">
                                     {displayNotas.map((n, i) => {
                                         const rIdx = s.notas.length > 3 ? (s.notas.length - 3 + i) : i;
-                                        return <input key={i} type="number" value={n} placeholder="-" onWheel={(e) => e.target.blur()} onKeyDown={(e) => ["ArrowUp", "ArrowDown"].includes(e.key) && e.preventDefault()} onChange={e => updateNote(s.cod, rIdx, e.target.value, s.isOptativa?'optativa':'base')} className={`w-9 text-center font-black bg-white/70 dark:bg-slate-800/70 border rounded text-sm py-1 transition-all ${((!app && !canNoteInput) || isGen) ? 'opacity-20' : 'border-slate-300 dark:border-slate-600'}`} disabled={(!app && !canNoteInput) || isGen} />;
+                                        return <input key={i} type="number" value={n} placeholder="-" onWheel={(e) => e.target.blur()} onKeyDown={(e) => ["ArrowUp", "ArrowDown"].includes(e.key) && e.preventDefault()} onChange={e => updateNote(s.cod, rIdx, e.target.value, s.isOptativa?'optativa':'base')} className={`w-9 text-center font-black bg-white/70 dark:bg-slate-800/70 border rounded text-sm py-1 transition-all ${inputDisabled ? 'opacity-20' : 'border-slate-300 dark:border-slate-600'}`} disabled={inputDisabled} />;
                                     })}
                                     <div className="flex flex-col gap-0.5 no-print">
-                                        {!app && lastNote !== null && lastNote < 4 && lastNote !== "" && <button onClick={() => addNoteFieldTable(s.cod, s.isOptativa?'optativa':'base')} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-blue-600 hover:bg-blue-100 transition-colors"><IconPlus /></button>}
-                                        {!app && s.notas.length > 0 && s.notas[s.notas.length-1] === "" && <button onClick={() => removeLastNote(s.cod, s.isOptativa?'optativa':'base')} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-red-600 hover:bg-red-100 transition-colors"><IconMinus /></button>}
+                                        {!app && !inputDisabled && lastNote !== null && lastNote < 4 && lastNote !== "" && <button onClick={() => addNoteFieldTable(s.cod, s.isOptativa?'optativa':'base')} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-blue-600 hover:bg-blue-100 transition-colors"><IconPlus /></button>}
+                                        {!app && !inputDisabled && s.notas.length > 0 && s.notas[s.notas.length-1] === "" && <button onClick={() => removeLastNote(s.cod, s.isOptativa?'optativa':'base')} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-red-600 hover:bg-red-100 transition-colors"><IconMinus /></button>}
                                     </div>
                                 </div>
                             </td>
@@ -518,7 +670,7 @@
                                 </div>
                                 <div className="bg-slate-800 px-4 py-1.5 rounded-xl border border-slate-700 text-center min-w-[100px] shadow-lg">
                                     <span className="block text-[9px] text-slate-500 uppercase font-bold mb-1">Avance</span>
-                                    <span className={`text-lg font-bold ${stats.avance == 0 ? 'text-slate-500' : stats.avance < 30 && stats.avance != 0? 'text-amber-400' : stats.avance < 60 && stats.avance >= 30? 'text-yellow-300' : stats.avance < 80 && stats.avance >= 60? 'text-blue-400' : 'text-emerald-400'}`}>{stats.avance}%</span>
+                                    <span className={`text-lg font-bold ${getAvanceColor(stats.avance)}`}>{stats.avance}%</span>
                                 </div>
                             </div>
                         </div>
@@ -615,7 +767,7 @@
                                                     )}
                                                 </div>
                                             ))}
-                                            {!newSubj.notas.some(n => parseFloat(n) >= 4) && newSubj.notas.length < 10 && newSubj.notas[newSubj.notas.length-1] !== "" && (
+                                            {!isApproved(newSubj) && newSubj.notas.length < 10 && newSubj.notas[newSubj.notas.length-1] !== "" && (
                                                 <button onClick={() => setNewSubj({...newSubj, notas: [...newSubj.notas, ""]})} className="border rounded border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:border-blue-400 transition-all h-[38px]"><IconPlus /></button>
                                             )}
                                         </div>
