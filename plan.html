@@ -2,8 +2,8 @@
 <!--
   Plan de Estudios Interactivo — Licenciatura en Astronomía (FCAGLP - UNLP)
   Copyright (c) 2026 Pedro G. Villegas
-  Licencia: MIT (https://opensource.org/licenses/MIT)
-  Repositorio: https://github.com/Petercantropvs/tu-repositorio
+  Licencia: GPL-3.0-or-later (https://www.gnu.org/licenses/)
+  Repositorio: https://github.com/Petercantropvs/Plan-de-Estudios
 -->
 <html lang="es">
     <head>
@@ -421,7 +421,8 @@
             "Pura" = recibe datos, devuelve un resultado y no modifica nada.
             Por eso se pueden probar solas en la consola del navegador.
             ============================================================ */
-            const URL_APP = 'https://petercantropvs.github.io/plan-astronomia'; // A EDITAR
+            const URL_APP = 'https://petercantropvs.github.io/Plan-de-Estudios';
+
             // Cursada urgente si faltan menos de MESES_URGENCIA meses para la fecha límite
             const MESES_URGENCIA = 12;
             const DIAS_POR_MES = 30.44;
@@ -1074,7 +1075,7 @@
                 }, [modalAbierto]);
 
                 // --- Abrir y cerrar ---
-                const openAddOptativa = () => { setForm(crearOptativa()); links:[''] ; setCodOriginal(null); };
+                const openAddOptativa = () => { setForm({ ...crearOptativa(), links:[''] }); setCodOriginal(null); };
                 const openEditItem = (materia) => {
                     const links = materia.links?.length > 0 ? [...materia.links] : ['']; 
                     setForm({ ...materia, links }); setCodOriginal(materia.cod); 
@@ -1517,8 +1518,8 @@
                         </div>
                         <footer className="no-print text-center text-[11px] text-faint py-4">
                             Plan interactivo no oficial · Código abierto bajo{' '}
-                            <a href="https://github.com/tu-usuario/tu-repo/blob/main/LICENSE" target="_blank" rel="noreferrer" className="underline hover:text-accent">
-                                Licencia MIT
+                            <a href="https://github.com/Petercantropvs/Plan-de-Estudios/blob/master/LICENSE" target="_blank" rel="noreferrer" className="underline hover:text-accent">
+                                Licencia GPLv3
                             </a>
                         </footer>
 
